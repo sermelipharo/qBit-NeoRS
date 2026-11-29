@@ -114,9 +114,10 @@ struct NameParserWebFixtureTests {
     static func makeFixture() -> Fixture {
         let corpus = (NameParserCorpusTests.corpus + NameParserCorpusTests.contentCorpus).map(\.name) + extraNames
         let builtIn = NameRuleDefaults.rules.filter(\.isEnabled)
-        let withYear = NameParser(rules: builtIn)
-        let withoutYear = NameParser(rules: builtIn, options: .init(yearAsChip: false))
-        let custom = NameParser(rules: customRules)
+        // No time budget: on a busy machine it would skip rules for long names.
+        let withYear = NameParser(rules: builtIn, timeBudget: nil)
+        let withoutYear = NameParser(rules: builtIn, options: .init(yearAsChip: false), timeBudget: nil)
+        let custom = NameParser(rules: customRules, timeBudget: nil)
         return Fixture(
             builtIn: RuleSet(rules: builtIn.map(rule), results: results(withYear, corpus, yearAsChip: true) + results(withoutYear, corpus, yearAsChip: false)),
             // The Web UI only gets enabled rules; invalid ones are skipped by both parsers.

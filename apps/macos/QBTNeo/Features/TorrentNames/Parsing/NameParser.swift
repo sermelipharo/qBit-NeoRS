@@ -29,10 +29,14 @@ struct NameParser: Sendable {
 
     let options: Options
     private let rules: [CompiledNameRule]
+    /// `nil`: no limit (tests that compare results must not depend on the
+    /// machine's speed).
+    private let budget: Duration?
 
-    init(rules: [NameRule], options: Options = Options()) {
+    init(rules: [NameRule], options: Options = Options(), timeBudget: Duration? = Self.timeBudget) {
         self.rules = rules.compactMap { $0.isEnabled ? CompiledNameRule($0) : nil }
         self.options = options
+        self.budget = timeBudget
     }
 
     /// Number of rules in use (enabled and valid).
@@ -81,14 +85,14 @@ struct NameParser: Sendable {
     private func match(_ source: String, length: Int) -> [Token] {
         let work = NSMutableString(string: source)
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: Self.timeBudget)
+        let deadline = budget.map { clock.now.advanced(by: $0) }
         let whole = NSRange(location: 0, length: length)
         var tokens: [Token] = []
         var claimed: [NSRange] = []
         // Refreshed only after a rule claimed text (most rules match nothing).
         var text = work.copy() as? String ?? source
         for rule in rules {
-            guard clock.now < deadline else { break }
+            if let deadline, clock.now >= deadline { break }
             var found: [NSRange] = []
             // No `.reportProgress`: it makes matching about 4x slower. Rules
             // are timed by `NameRuleValidator` before they are used.

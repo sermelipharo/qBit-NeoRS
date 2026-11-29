@@ -18,7 +18,7 @@ struct NameParserCorpusTests {
         var testDescription: String { name }
     }
 
-    static let parser = NameParser(rules: NameRuleDefaults.rules)
+    static let parser = NameParser(rules: NameRuleDefaults.rules, timeBudget: nil)
 
     static let corpus: [Case] = [
         Case(name: "Movie.Name.2021.1080p.WEB-DL.DDP5.1.Atmos.H.264-FLUX.mkv",

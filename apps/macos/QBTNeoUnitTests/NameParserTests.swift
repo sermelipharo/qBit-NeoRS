@@ -31,6 +31,10 @@ struct NameParserTests {
         #expect(NameParser(rules: NameRuleDefaults.rules).parse("") == .plain(""))
     }
 
+    @Test func spentTimeBudgetSkipsTheRemainingRules() {
+        #expect(NameParser(rules: NameRuleDefaults.rules, timeBudget: .zero).parse("Some.Name.1080p").chips.isEmpty)
+    }
+
     @Test func templatesUseCaptureGroups() {
         let parser = NameParser(rules: [rule(.resolution, "2160p|4K|UHD", "4K"), rule(.seasonEpisode, #"S(\d+)E(\d+)"#, "Season $1, episode $2")])
         let parsed = parser.parse("Show.S02E07.UHD")

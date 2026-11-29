@@ -194,6 +194,13 @@ impl App {
         Ok(failures.into_iter().map(|(index, message)| FileRenameFailure { index, message }).collect())
     }
 
+    /// "Do not download and delete files" (see `Session::delete_files`).
+    /// Returns how many files could not be deleted.
+    pub async fn delete_files(&self, hash: String, indexes: Vec<i64>) -> QbtResult<u32> {
+        let s = self.session.clone();
+        self.spawn_on_rt(async move { s.delete_files(&hash, &indexes).await }).await
+    }
+
     pub fn set_file_priority(&self, hash: String, indexes: Vec<i64>, priority: FilePriority) -> QbtResult<()> {
         self.session.set_file_priority(&hash, &indexes, priority)
     }

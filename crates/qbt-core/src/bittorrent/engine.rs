@@ -912,6 +912,17 @@ impl Engine {
         h.actual_file_paths()
     }
 
+    /// Deletes files by engine index and forgets their pieces; returns the
+    /// per-file deletion errors.
+    pub async fn delete_some_files(
+        &self,
+        h: &EngineHandle,
+        file_ids: &[usize],
+        trash: Option<&librqbit::storage::TrashFn>,
+    ) -> anyhow::Result<Vec<anyhow::Error>> {
+        h.delete_some_files(file_ids, trash).await
+    }
+
     pub async fn force_recheck(&self, h: &EngineHandle) -> anyhow::Result<()> {
         h.force_recheck().await
     }

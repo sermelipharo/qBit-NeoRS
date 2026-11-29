@@ -20,7 +20,7 @@ use tracing::{debug, info, warn};
 
 use crate::storage::{
     MoveMode, MoveProgress, StorageError, StorageLayout, TorrentErrorKind, error::error_kind_of,
-    layout::TrashRef,
+    layout::{TrashFn, TrashRef},
 };
 
 use super::{
@@ -318,6 +318,82 @@ impl ManagedTorrent {
         layout.set_unverified(None);
         info!(id = self.shared.id, "force recheck");
         self.reinitialize(true)
+    }
+
+    /// Delete some files of the torrent (normally ones just made unwanted) and
+    /// forget every piece touching them, so nothing is uploaded from data that is
+    /// gone. Pieces shared with wanted files are downloaded again. The torrent
+    /// comes back running or paused as the user had it. Returns the files that
+    /// could not be deleted.
+    pub async fn delete_some_files(
+        self: &Arc<Self>,
+        file_ids: &[usize],
+        trash: Option<&TrashFn>,
+    ) -> anyhow::Result<Vec<anyhow::Error>> {
+        let metadata = self
+            .metadata
+            .load_full()
+            .context("torrent is not resolved")?;
+        let layout = self.shared.layout.clone();
+        let _op = layout.op_lock().lock().await;
+        layout.set_busy(true);
+        let q = match self.quiesce().await {
+            Ok(q) => q,
+            Err(e) => {
+                layout.set_busy(false);
+                return Err(e);
+            }
+        };
+        let errors = self
+            .shared
+            .spawner
+            .block_in_place(|| layout.delete_some_files(file_ids, trash.map(|t| t as TrashRef<'_>)));
+        let lengths = metadata.lengths();
+        let pieces: Vec<ValidPieceIndex> = file_ids
+            .iter()
+            .filter_map(|&f| metadata.file_infos.get(f))
+            .flat_map(|fi| fi.piece_range.clone())
+            .filter_map(|p| lengths.validate_piece_index(p))
+            .collect();
+        let forgot = {
+            let mut g = self.locked.write();
+            match &mut g.state {
+                ManagedTorrentState::Paused(p) => {
+                    let mut changed = false;
+                    for &piece in &pieces {
+                        changed |= p
+                            .chunk_tracker
+                            .mark_piece_missing(piece, &metadata.file_infos);
+                    }
+                    if changed
+                        && let Err(e) = p.chunk_tracker.get_have_pieces_mut().flush(false)
+                    {
+                        warn!(id = self.shared.id, "error flushing bitfield: {e:#}");
+                    }
+                    true
+                }
+                _ => false,
+            }
+        };
+        if forgot {
+            for &piece in &pieces {
+                layout.on_piece_missing(piece);
+            }
+        }
+        layout.set_busy(false);
+        info!(
+            id = self.shared.id,
+            files = file_ids.len(),
+            failed = errors.len(),
+            "deleted files"
+        );
+        if forgot {
+            self.restore_after(q)?;
+        } else {
+            // Was checking or errored: no bitfield to edit, so check everything.
+            self.reinitialize(true)?;
+        }
+        Ok(errors)
     }
 
     /// Called (from the read path) when a piece assumed present because of "skip

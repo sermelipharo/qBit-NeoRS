@@ -874,6 +874,48 @@ impl Session {
         result
     }
 
+    /// "Do not download and delete files": the files get priority "Do not
+    /// download", are deleted (to the Trash when content removal is set to
+    /// it) and every piece touching them is forgotten, so the torrent neither
+    /// uploads from them nor reports them as present. Pieces shared with
+    /// wanted files are downloaded again. Returns how many files could not be
+    /// deleted.
+    pub async fn delete_files(&self, hash: &str, indexes: &[i64]) -> QbtResult<u32> {
+        self.set_file_priority(hash, indexes, FilePriority::Ignored)?;
+        let (handle, name, engine_ids) = self.with_torrent(hash, |e, _| {
+            let Some(meta) = e.meta.as_ref() else {
+                return Err(QbtError::conflict("Torrent's metadata has not yet downloaded"));
+            };
+            let ids: Vec<usize> = indexes
+                .iter()
+                .filter_map(|&i| meta.files.get(usize::try_from(i).ok()?))
+                .map(|f| f.engine_index as usize)
+                .collect();
+            Ok((e.rt.engine.as_ref().map(|(h, _)| h.clone()), e.display_name(), ids))
+        })??;
+        let (Some(h), Some(engine)) = (handle, self.engine()) else {
+            return Err(QbtError::conflict("Torrent is not ready"));
+        };
+        let to_trash = self.ctx.prefs.current().advanced.torrent_content_remove_option == ContentRemoveOption::MoveToTrash;
+        let move_to_trash = |p: &std::path::Path| trash::move_to_trash(p).or_else(|_| std::fs::remove_file(p));
+        let trash: Option<&librqbit::storage::TrashFn> = if to_trash { Some(&move_to_trash) } else { None };
+        let errors = engine
+            .delete_some_files(&h, &engine_ids, trash)
+            .await
+            .map_err(|err| QbtError::conflict(format!("{err:#}")))?;
+        for err in &errors {
+            self.ctx
+                .logger
+                .warning(format!("Failed to remove torrent content. Torrent: \"{name}\". Error: \"{err:#}\""));
+        }
+        self.ctx.logger.info(format!(
+            "Removed {} file(s) of the torrent's content. Torrent: \"{name}\"",
+            engine_ids.len() - errors.len()
+        ));
+        self.kick();
+        Ok(u32::try_from(errors.len()).unwrap_or(u32::MAX))
+    }
+
     /// Renames many files at once ("Manage Torrent Content", qBittorrent 5.3):
     /// refused requests come back with qBittorrent's message, the others are
     /// renamed in an order that never collides on disk (see `batch_rename`).

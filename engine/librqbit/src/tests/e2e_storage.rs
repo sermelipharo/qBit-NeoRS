@@ -377,6 +377,68 @@ async fn test_e2e_force_recheck_redownloads_corrupted_piece() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn test_e2e_delete_some_files_forgets_their_pieces() {
+    setup_test_logging();
+    let t = TestTorrent::new("storage_e2e_delete_some", 3).await;
+    let (seed_session, _seed, addr) = seeder(&t).await;
+
+    let root = TempDir::with_prefix("storage_e2e_delete_some_client").unwrap();
+    let out = root.path().join("out");
+    let session = client_session(root.path(), Default::default(), None).await;
+    let h = session
+        .add_torrent(
+            AddTorrent::from_bytes(t.bytes.clone()),
+            Some(AddTorrentOptions {
+                initial_peers: Some(vec![addr]),
+                output_folder: Some(out.to_str().unwrap().to_owned()),
+                ..Default::default()
+            }),
+        )
+        .await
+        .unwrap()
+        .into_handle()
+        .unwrap();
+    wait_finished(&h).await;
+
+    // Paused: the file goes away with all its pieces, and the torrent stays paused.
+    session.pause(&h).await.unwrap();
+    h.set_file_priorities(vec![1, 0, 1]).unwrap();
+    let errors = h.delete_some_files(&[1], None).await.unwrap();
+    assert!(errors.is_empty());
+    wait_paused(&h).await;
+    assert!(!out.join(t.name(1)).exists());
+    let file_pieces = h.metadata.load().as_ref().unwrap().file_infos[1].piece_range.clone();
+    h.with_state(|s| match s {
+        ManagedTorrentState::Paused(p) => {
+            for piece in file_pieces.clone() {
+                assert!(!p.chunk_tracker.get_have_pieces().as_slice()[piece as usize]);
+            }
+            assert_eq!(p.chunk_tracker.per_file_have_bytes()[1], 0);
+            // The pieces shared with the wanted neighbours are needed again.
+            assert!(p.chunk_tracker.get_hns().needed_bytes > 0);
+        }
+        _ => unreachable!(),
+    });
+
+    // Resumed: the shared pieces come back, the neighbours are intact.
+    session.unpause(&h).await.unwrap();
+    wait_finished(&h).await;
+    for i in [0, 2] {
+        assert_eq!(std::fs::read(out.join(t.name(i))).unwrap(), t.original(t.name(i)));
+    }
+
+    // Live: the torrent keeps running.
+    h.set_file_priorities(vec![1, 1, 0]).unwrap();
+    h.delete_some_files(&[2], None).await.unwrap();
+    assert!(!h.is_paused());
+    wait_finished(&h).await;
+    assert_eq!(std::fs::read(out.join(t.name(0))).unwrap(), t.original(t.name(0)));
+
+    session.stop().await;
+    seed_session.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn test_e2e_skip_hash_check_falls_back_to_missing_piece() {
     setup_test_logging();
     let t = TestTorrent::new("storage_e2e_skip", 2).await;

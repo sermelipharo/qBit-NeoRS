@@ -1043,6 +1043,59 @@ impl StorageLayout {
         errors
     }
 
+    /// Delete some of the torrent's files (by index) and the folders they leave
+    /// empty. The torrent's I/O must be stopped. Unknown indexes and padding
+    /// files are skipped.
+    pub(crate) fn delete_some_files(
+        &self,
+        file_ids: &[usize],
+        trash: Option<TrashRef<'_>>,
+    ) -> Vec<anyhow::Error> {
+        let mut errors = Vec::new();
+        if !self.disk_backed {
+            return errors;
+        }
+        self.ctx.pool.remove_owner(self.uid);
+        let root = self.output_folder();
+        let mut dirs: HashSet<PathBuf> = HashSet::new();
+        for &idx in file_ids {
+            let Some(slot) = self.files.get(idx) else {
+                continue;
+            };
+            let slot = slot.read();
+            if slot.padding {
+                continue;
+            }
+            let actual = slot.actual_path();
+            for a in actual.ancestors().skip(1) {
+                if a.as_os_str().is_empty() {
+                    break;
+                }
+                dirs.insert(a.to_owned());
+            }
+            let full = root.join(actual);
+            if !exists_no_follow(&full) {
+                continue;
+            }
+            let r = match trash {
+                Some(trash) => trash(&full),
+                None => fs::remove_file(&full),
+            };
+            match r {
+                Ok(()) => debug!(file = ?full, "deleted"),
+                Err(e) => {
+                    errors.push(anyhow::Error::new(e).context(format!("error deleting {full:?}")))
+                }
+            }
+        }
+        let mut dirs: Vec<PathBuf> = dirs.into_iter().collect();
+        dirs.sort_unstable_by_key(|d| std::cmp::Reverse(d.components().count()));
+        for d in dirs {
+            remove_dir_if_empty_or_junk(&root.join(d));
+        }
+        errors
+    }
+
     // ---------------------------------------------------------------------------
     // Skip hash check ("seed mode"): pieces assumed present until first read.
     // ---------------------------------------------------------------------------

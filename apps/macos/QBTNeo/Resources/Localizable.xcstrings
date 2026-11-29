@@ -353237,6 +353237,16 @@
           }
         }
       }
+    },
+    "%@ μs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ мкс"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

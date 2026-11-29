@@ -1190,6 +1190,10 @@ Shown only when at least one row is selected. The menu closes automatically if t
 - a separator
 - `Priority by shown file order`
 
+**App additions (not in qBittorrent)**
+- Multiple selection also has `Open containing folder`: Finder shows all selected items that exist (the first one's location when none does yet).
+- Both menus end with `Do not download and delete files…`. After a confirmation (its wording follows "Torrent content removal mode": Trash or permanent), the selected files (folders: every file under them) get priority Do not download, are deleted, and the torrent forgets every piece touching them, so it never uploads from data that is gone. Pieces shared with wanted files are downloaded again, which may recreate a small stub of a deleted file. The torrent returns to running or stopped as it was. Files that could not be deleted are logged and counted in an alert.
+
 **"By shown file order"**
 - Splits the selected rows, in their **current visual (sorted/filtered) order**, into 3 groups of size `max(n/3, 1)` (integer division).
 - Group 0 gets Maximum (7), group 1 gets High (6), and all remaining rows get Normal (1).

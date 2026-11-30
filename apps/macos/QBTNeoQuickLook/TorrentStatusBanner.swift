@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Already in qBit NeoRS": the state as on the cards (symbol, word and
+/// The torrent in the app: its state as on the cards (symbol, word and
 /// progress bar in the state color), with the percent and size.
 struct TorrentStatusBanner: View {
     let status: QuickLookTorrentStatus
@@ -23,10 +23,6 @@ struct TorrentStatusBanner: View {
                     .font(.system(.body, design: .rounded, weight: .bold))
                     .foregroundStyle(tint)
                     .lineLimit(2)
-                Spacer(minLength: 12)
-                Text("Already in qBit NeoRS")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
             }
             // Drawn like the cards' bar: system progress bars turn gray in
             // Quick Look's inactive panel.

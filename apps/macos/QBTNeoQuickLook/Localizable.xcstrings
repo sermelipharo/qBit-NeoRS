@@ -464,16 +464,6 @@
         }
       }
     },
-    "Already in qBit NeoRS": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Уже в qBit NeoRS"
-          }
-        }
-      }
-    },
     "B": {
       "comment": "bytes",
       "localizations": {

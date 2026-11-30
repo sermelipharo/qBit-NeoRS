@@ -51,9 +51,10 @@ pub struct TrackerSettings {
     pub min_announce_interval: Duration,
     /// Timeout of one announce or scrape.
     pub announce_timeout: Duration,
-    /// Another client's identity for announces and scrapes to some trackers
-    /// (private trackers that only admit whitelisted clients).
-    pub identity_override: Option<TrackerIdentity>,
+    /// Other clients' identities for announces and scrapes to some trackers
+    /// (private trackers that only admit whitelisted clients). The first one
+    /// whose hosts match the tracker wins.
+    pub identity_overrides: Vec<TrackerIdentity>,
 }
 
 /// The peer ID and `User-Agent` sent to trackers on `hosts` instead of the
@@ -91,7 +92,7 @@ impl Default for TrackerSettings {
             num_want: 200,
             min_announce_interval: Duration::from_secs(300),
             announce_timeout: Duration::from_secs(30),
-            identity_override: None,
+            identity_overrides: Vec::new(),
         }
     }
 }
@@ -270,9 +271,9 @@ impl SessionTrackers {
 
     /// Peer ID and `User-Agent` for an announce or scrape to `url`.
     pub fn identity_for(&self, s: &TrackerSettings, url: &url::Url, private: bool) -> (Id20, Option<String>) {
-        match &s.identity_override {
-            Some(o) if o.applies_to(url) => (o.peer_id, Some(o.user_agent.clone())),
-            _ => (self.peer_id(), self.user_agent(s, private)),
+        match s.identity_overrides.iter().find(|o| o.applies_to(url)) {
+            Some(o) => (o.peer_id, Some(o.user_agent.clone())),
+            None => (self.peer_id(), self.user_agent(s, private)),
         }
     }
 

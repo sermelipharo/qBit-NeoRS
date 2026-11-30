@@ -19,6 +19,7 @@ pub mod autorun;
 pub mod bencode;
 pub mod categories;
 pub mod engine;
+pub mod identity;
 pub mod metainfo;
 pub mod paths;
 pub mod peers;

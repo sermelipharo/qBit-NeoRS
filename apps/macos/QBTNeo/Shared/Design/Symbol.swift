@@ -148,6 +148,7 @@ enum Symbol {
     static let tagFill = "tag.fill"
     static let tagSlash = "tag.slash"
     static let textAlignleft = "text.alignleft"
+    static let theatermasks = "theatermasks"
     static let tortoise = "tortoise"
     static let tortoiseFill = "tortoise.fill"
     static let trash = "trash"
@@ -304,6 +305,7 @@ enum Symbol {
         tagFill,
         tagSlash,
         textAlignleft,
+        theatermasks,
         tortoise,
         tortoiseFill,
         trash,

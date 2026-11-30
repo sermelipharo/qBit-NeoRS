@@ -6,15 +6,6 @@ struct PrivacyPane: View {
     @State private var network = NetworkInterfacesModel()
     @Environment(\.openWindow) private var openWindow
 
-    /// The host list as typed (the core trims and lower-cases each entry).
-    private var identityTrackers: Binding<String> {
-        Binding {
-            model.draft.advanced.qbittorrentIdentityTrackers.joined(separator: ",")
-        } set: {
-            model.draft.advanced.qbittorrentIdentityTrackers = $0.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
-        }
-    }
-
     var body: some View {
         SettingsPaneView(.privacy, model: model) {
             PrivacySummary(prefs: model.draft)
@@ -30,9 +21,8 @@ struct PrivacyPane: View {
                     Link("More information", destination: PreferenceLinks.anonymousMode)
                 }
                 .setting("anonymous_mode")
-                TextField(SettingsCatalog.title("qbittorrent_identity_trackers"), text: identityTrackers,
-                          prompt: Text(verbatim: "tracker.example.org"))
-                    .setting("qbittorrent_identity_trackers")
+                TrackerIdentitiesEditor(rules: $model.draft.advanced.trackerIdentities)
+                    .setting("tracker_identities")
             }
 
             SettingsGroup(.vpn) {

@@ -192,3 +192,15 @@ pub enum ContentRemoveOption {
     Delete,
     MoveToTrash,
 }
+
+/// Clients whose identity a tracker can be told instead of qBit NeoRS's
+/// (`advanced.tracker_identities`); see `bittorrent::identity`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Enum))]
+pub enum SpoofedClient {
+    #[default]
+    QBittorrent,
+    Transmission,
+    Deluge,
+    RTorrent,
+}

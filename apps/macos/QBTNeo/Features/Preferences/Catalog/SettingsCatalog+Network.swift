@@ -64,13 +64,14 @@ extension SettingsCatalog {
                         keywords: ["obfuscation", "protocol encryption"]),
             SettingSpec("anonymous_mode", .encryption, String(localized: "Enable anonymous mode"),
                         help: String(localized: "Hides client details from peers and trackers. Use with a proxy or VPN."), keywords: ["anonymity"]),
-            SettingSpec("qbittorrent_identity_trackers", .encryption, String(localized: "Identify as qBittorrent to trackers:"),
+            SettingSpec("tracker_identities", .encryption, String(localized: "Identify as another client to trackers:"),
                         help: String(localized: """
-                            For private trackers that only admit whitelisted clients: these trackers see qBittorrent's \
-                            peer ID and User-Agent. Separate host names with commas.
+                            For private trackers that only admit whitelisted clients: each tracker host listed here sees \
+                            the chosen client's peer ID and User-Agent. Peers and other trackers still see qBit NeoRS.
                             """),
-                        keywords: ["peer ID", "User-Agent", "client whitelist", "not in the whitelist", "private tracker"],
-                        check: .pref(\.advanced.qbittorrentIdentityTrackers)),
+                        keywords: ["peer ID", "User-Agent", "client whitelist", "not in the whitelist", "private tracker",
+                                   "qBittorrent", "Deluge", "Transmission", "rTorrent"],
+                        check: .pref(\.advanced.trackerIdentities)),
             SettingSpec("current_network_interface", .vpn, String(localized: "Use only this network interface:"),
                         help: String(localized: "Pick your VPN's interface so transfers stop if the VPN disconnects."),
                         keywords: ["VPN", "kill switch", "interface", "bind", "utun"]),

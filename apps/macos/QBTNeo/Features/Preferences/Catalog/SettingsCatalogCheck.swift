@@ -61,7 +61,7 @@ enum SettingsCatalogCheck {
         "max_concurrent_http_announces", "stop_tracker_timeout", "peer_turnover", "peer_turnover_cutoff", "peer_turnover_interval",
         "request_queue_size", "max_outstanding_block_requests", "dht_bootstrap_nodes",
         // qBit NeoRS, not in the WebAPI: the Lua plugins switch and the client identity.
-        "plugins_enabled", "qbittorrent_identity_trackers",
+        "plugins_enabled", "tracker_identities",
     ]
 
     /// GUI-only keys with a Settings control (settings-ia.md §8.2).

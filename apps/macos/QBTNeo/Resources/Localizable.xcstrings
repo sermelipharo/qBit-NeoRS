@@ -18120,6 +18120,16 @@
         }
       }
     },
+    "Add Tracker": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить трекер"
+          }
+        }
+      }
+    },
     "Add Trackers…": {
       "localizations": {
         "ar": {
@@ -128514,12 +128524,12 @@
         }
       }
     },
-    "For private trackers that only admit whitelisted clients: these trackers see qBittorrent's peer ID and User-Agent. Separate host names with commas.": {
+    "For private trackers that only admit whitelisted clients: each tracker host listed here sees the chosen client's peer ID and User-Agent. Peers and other trackers still see qBit NeoRS.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Для закрытых трекеров, которые пускают только клиентов из белого списка: эти трекеры видят peer ID и User-Agent qBittorrent. Имена хостов разделяйте запятыми."
+            "value": "Для закрытых трекеров, которые пускают только клиентов из белого списка: каждый указанный здесь трекер видит peer ID и User-Agent выбранного клиента. Пиры и остальные трекеры по-прежнему видят qBit NeoRS."
           }
         }
       }
@@ -140917,22 +140927,22 @@
         }
       }
     },
-    "Identify as qBittorrent": {
+    "Identify As": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Представляться как qBittorrent"
+            "value": "Представляться как"
           }
         }
       }
     },
-    "Identify as qBittorrent to trackers:": {
+    "Identify as another client to trackers:": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Представляться как qBittorrent трекерам:"
+            "value": "Представляться трекерам другим клиентом:"
           }
         }
       }
@@ -197364,12 +197374,12 @@
         }
       }
     },
-    "This tracker sees qBittorrent's peer ID and User-Agent, for all torrents.": {
+    "This tracker sees the peer ID and User-Agent of %@, for all torrents.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Этот трекер видит peer ID и User-Agent qBittorrent во всех торрентах."
+            "value": "Этот трекер видит peer ID и User-Agent клиента %@ во всех торрентах."
           }
         }
       }
@@ -197410,6 +197420,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Информация о торренте"
+          }
+        }
+      }
+    },
+    "Tracker host": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хост трекера"
           }
         }
       }

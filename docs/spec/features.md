@@ -923,7 +923,13 @@ The menu items, in order:
 
 **App additions (not in qBittorrent)**
 - `Copy Error Message`: present when a selected row (any kind) has a message. Copies the distinct messages, newline-joined.
-- qBit NeoRS only: `Identify as qBittorrent`, a toggle over the hosts of the selected real trackers (mixed when only some are on). Hosts that are on are kept in `advanced.qbittorrent_identity_trackers`, which is also editable in Settings › Privacy and is not part of the WebAPI. Announces and scrapes to those hosts, for every torrent, carry qBittorrent's peer ID and `User-Agent` for the compatible version (`-qB5310-…`, `qBittorrent/5.3.1`). The random part of that peer ID stays the same for the run. Peers and other trackers still see the session's own peer ID. The change applies at the next announce, with no engine restart. It is meant for private trackers that answer "your client is not in the whitelist". qBittorrent Neo needs no toggle: its core already sends qBittorrent's identity.
+- qBit NeoRS only: `Identify As`, a submenu for the hosts of the selected real trackers. It offers `qBit NeoRS` (the default), then qBittorrent 5.3.1, Deluge 2.2.0, Transmission 4.1.4 and rTorrent 0.9.8. An item is checked when all selected hosts use it, and mixed when only some do.
+  - The rules are kept in `advanced.tracker_identities` (host and client). They are also editable in Settings › Privacy and are not part of the WebAPI.
+  - Announces and scrapes to those hosts, for every torrent, carry the client's peer ID and `User-Agent`, generated as that client does (`bittorrent/identity.rs`, checked against each client's source). The random part stays the same for the run.
+  - Peers and other trackers still see the session's own peer ID. Changes apply at the next announce.
+  - The query is libtorrent's parameter set and order, so it matches qBittorrent and Deluge. Transmission and rTorrent order parameters differently, which only a tracker that inspects the order would notice.
+  - BiglyBT (it adds `azver` and `azudp`) and µTorrent (closed source, so unverifiable) are deliberately not offered.
+  - It is meant for private trackers that answer "your client is not in the whitelist". qBittorrent Neo needs none of this: its core already sends qBittorrent's identity.
 
 **Keyboard and mouse**
 - `F2` and double-click: edit the selected tracker. With multi-select, only the last selected one is edited.

@@ -26,15 +26,7 @@ struct TrackerContextMenu {
             }
             // For trackers that reject the client ("not in the whitelist").
             let hosts = model.trackerHosts(urls)
-            if !hosts.isEmpty {
-                let identity = Set(model.corePreferences.advanced.qbittorrentIdentityTrackers.map {
-                    $0.trimmingCharacters(in: .whitespaces).lowercased()
-                })
-                menu.addToggle(String(localized: "Identify as qBittorrent"), values: hosts.map(identity.contains),
-                               toolTip: String(localized: "This tracker sees qBittorrent's peer ID and User-Agent, for all torrents.")) {
-                    model.setQbittorrentIdentity($0, hosts: hosts)
-                }
-            }
+            if !hosts.isEmpty { addIdentityMenu(to: menu, hosts: hosts) }
         }
         if !messages.isEmpty {
             menu.addAction(String(localized: "Copy Error Message"), symbol: Symbol.exclamationmarkTriangle) {
@@ -53,5 +45,26 @@ struct TrackerContextMenu {
             }
         }
         return menu
+    }
+
+    /// "Identify As": which client the trackers on `hosts` are told this is, for all torrents.
+    private func addIdentityMenu(to menu: NSMenu, hosts: [String]) {
+        let model = model
+        let rules = model.corePreferences.advanced.trackerIdentities
+        let current = hosts.map { host in rules.first { $0.host.lowercased() == host }?.client }
+        func state(_ client: SpoofedClient?) -> NSControl.StateValue {
+            if current.allSatisfy({ $0 == client }) { return .on }
+            return current.contains(client) ? .mixed : .off
+        }
+        menu.addSubmenu(String(localized: "Identify As"), symbol: Symbol.theatermasks) { sub in
+            sub.addAction(String(localized: "qBit NeoRS"), state: state(nil)) { model.setTrackerIdentity(nil, hosts: hosts) }
+            sub.addDivider()
+            for client in SpoofedClient.all {
+                sub.addAction(client.title, state: state(client),
+                              toolTip: String(localized: "This tracker sees the peer ID and User-Agent of \(client.title), for all torrents.")) {
+                    model.setTrackerIdentity(client, hosts: hosts)
+                }
+            }
+        }
     }
 }

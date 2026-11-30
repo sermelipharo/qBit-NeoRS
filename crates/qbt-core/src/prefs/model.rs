@@ -75,6 +75,15 @@ impl Default for BehaviorPrefs {
     }
 }
 
+/// Announce to the tracker on `host` (lower-case, exact match) as `client`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
+#[serde(default)]
+pub struct TrackerIdentityRule {
+    pub host: String,
+    pub client: SpoofedClient,
+}
+
 /// A watched ("automatically add torrents from") folder.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
@@ -641,10 +650,10 @@ pub struct AdvancedPrefs {
     /// qBit NeoRS: run Lua plugins (qBittorrent 5.3's plugins engine, a
     /// build option there). Off by default; not settable through the WebAPI.
     pub plugins_enabled: bool,
-    /// qBit NeoRS: tracker hosts that get qBittorrent's peer ID and
-    /// `User-Agent` in announces (private trackers that only admit
-    /// whitelisted clients). Lower-case; not settable through the WebAPI.
-    pub qbittorrent_identity_trackers: Vec<String>,
+    /// qBit NeoRS: trackers that are told another client's peer ID and
+    /// `User-Agent` (private trackers that only admit whitelisted clients).
+    /// Not settable through the WebAPI.
+    pub tracker_identities: Vec<TrackerIdentityRule>,
 }
 
 pub const DEFAULT_DHT_BOOTSTRAP_NODES: &str =
@@ -730,7 +739,7 @@ impl Default for AdvancedPrefs {
             dht_bootstrap_nodes: DEFAULT_DHT_BOOTSTRAP_NODES.into(),
             webtorrent_stun_server: "stun.l.google.com:19302".into(),
             plugins_enabled: false,
-            qbittorrent_identity_trackers: Vec::new(),
+            tracker_identities: Vec::new(),
         }
     }
 }

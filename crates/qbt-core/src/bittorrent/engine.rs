@@ -49,45 +49,6 @@ pub(crate) fn peer_id_prefix() -> String {
     format!("-NR{}{}{}{}-", ch(a), ch(b), ch(c), ch(d))
 }
 
-/// What trackers on `advanced.qbittorrent_identity_trackers` are told:
-/// qBittorrent's peer ID and `User-Agent` for the version the app is
-/// compatible with (`-qB5310-…`, `qBittorrent/5.3.1`). The random part of
-/// the peer ID stays the same for the whole run, as a real client's does.
-fn qbittorrent_identity(hosts: &[String]) -> Option<librqbit::TrackerIdentity> {
-    static PEER_ID: std::sync::OnceLock<librqbit::dht::Id20> = std::sync::OnceLock::new();
-    let hosts: Vec<String> =
-        hosts.iter().map(|h| h.trim().trim_end_matches('.').to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
-    if hosts.is_empty() {
-        return None;
-    }
-    let v = crate::model::QBT_COMPAT_VERSION;
-    let mut parts = v.split('.').map(|s| s.parse::<u8>().unwrap_or(0).min(35));
-    let mut next = || parts.next().unwrap_or(0);
-    let version = (next(), next(), next(), 0);
-    Some(librqbit::TrackerIdentity {
-        hosts,
-        peer_id: *PEER_ID.get_or_init(|| librqbit::generate_azereus_style(*b"qB", version)),
-        user_agent: format!("qBittorrent/{v}"),
-    })
-}
-
-#[cfg(test)]
-#[test]
-fn qbittorrent_identity_matches_qbittorrent() {
-    let v = crate::model::QBT_COMPAT_VERSION;
-    assert!(qbittorrent_identity(&[" ".into()]).is_none());
-    let id = qbittorrent_identity(&["Tracker.Example.org.".into(), String::new()]).unwrap();
-    assert_eq!(id.hosts, ["tracker.example.org"]);
-    assert_eq!(&id.peer_id.0[..8], format!("-qB{}0-", v.replace('.', "")).as_bytes());
-    assert_eq!(id.user_agent, format!("qBittorrent/{v}"));
-    let url = |s: &str| url::Url::parse(s).unwrap();
-    assert!(id.applies_to(&url("https://TRACKER.example.org/announce?passkey=x")));
-    assert!(id.applies_to(&url("udp://tracker.example.org:80")));
-    assert!(!id.applies_to(&url("https://other.example.org/announce")));
-    // Stable for the run.
-    assert_eq!(qbittorrent_identity(&["a".into()]).unwrap().peer_id, id.peer_id);
-}
-
 #[cfg(test)]
 #[test]
 fn peer_id_follows_the_crate_version() {
@@ -323,7 +284,7 @@ impl LiveSettings {
             announce_to_all_trackers: a.announce_to_all_trackers,
             announce_to_all_tiers: a.announce_to_all_tiers,
             anonymous_mode: p.bittorrent.anonymous_mode,
-            identity_override: qbittorrent_identity(&a.qbittorrent_identity_trackers),
+            identity_overrides: super::identity::tracker_overrides(&a.tracker_identities),
             ..TrackerSettings::default()
         };
         Self {

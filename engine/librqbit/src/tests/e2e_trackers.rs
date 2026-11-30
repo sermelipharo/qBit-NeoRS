@@ -304,11 +304,18 @@ async fn e2e_trackers() -> anyhow::Result<()> {
     // still see its own peer ID, and the download works all the same.
     let other_id = crate::generate_azereus_style(*b"qB", (5, 3, 1, 0));
     let mut s = leecher.tracker_settings();
-    s.identity_override = Some(crate::TrackerIdentity {
-        hosts: vec![tracker_addr.ip().to_string()],
-        peer_id: other_id,
-        user_agent: "qBittorrent/5.3.1".into(),
-    });
+    s.identity_overrides = vec![
+        crate::TrackerIdentity {
+            hosts: vec!["elsewhere.example".into()],
+            peer_id: crate::generate_azereus_style(*b"TR", (4, 0, 6, 0)),
+            user_agent: "Transmission/4.0.6".into(),
+        },
+        crate::TrackerIdentity {
+            hosts: vec![tracker_addr.ip().to_string()],
+            peer_id: other_id,
+            user_agent: "qBittorrent/5.3.1".into(),
+        },
+    ];
     leecher.set_tracker_settings(s)?;
     let leecher_handle = leecher
         .add_torrent(

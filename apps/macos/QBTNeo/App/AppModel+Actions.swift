@@ -86,14 +86,12 @@ extension AppModel {
         savePreferences(prefs)
     }
 
-    /// "Identify as qBittorrent" for the trackers on `hosts` (Trackers tab menu).
-    func setQbittorrentIdentity(_ value: Bool, hosts: [String]) {
+    /// "Identify As" for the trackers on `hosts` (Trackers tab menu); `nil` = qBit NeoRS itself.
+    func setTrackerIdentity(_ client: SpoofedClient?, hosts: [String]) {
         var prefs = corePreferences
-        var list = prefs.advanced.qbittorrentIdentityTrackers
-            .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-            .filter { !$0.isEmpty && !hosts.contains($0) }
-        if value { list += hosts }
-        prefs.advanced.qbittorrentIdentityTrackers = list
+        var rules = prefs.advanced.trackerIdentities.filter { !hosts.contains($0.host.lowercased()) }
+        if let client { rules += hosts.map { TrackerIdentityRule(host: $0, client: client) } }
+        prefs.advanced.trackerIdentities = rules
         savePreferences(prefs)
     }
 

@@ -26,7 +26,7 @@ struct TrackerContextMenu {
             }
             // For trackers that reject the client ("not in the whitelist").
             let hosts = model.trackerHosts(urls)
-            if !hosts.isEmpty { addIdentityMenu(to: menu, hosts: hosts) }
+            if !hosts.isEmpty, ExperimentalFeatures.trackerIdentities { addIdentityMenu(to: menu, hosts: hosts) }
         }
         if !messages.isEmpty {
             menu.addAction(String(localized: "Copy Error Message"), symbol: Symbol.exclamationmarkTriangle) {

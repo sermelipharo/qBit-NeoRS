@@ -65,6 +65,7 @@ extension SettingsCatalog {
             SettingSpec("anonymous_mode", .encryption, String(localized: "Enable anonymous mode"),
                         help: String(localized: "Hides client details from peers and trackers. Use with a proxy or VPN."), keywords: ["anonymity"]),
             SettingSpec("tracker_identities", .encryption, String(localized: "Identify as another client to trackers:"),
+                        ExperimentalFeatures.trackerIdentities ? .basic : .hidden,
                         help: String(localized: """
                             For private trackers that only admit whitelisted clients: each tracker host listed here sees \
                             the chosen client's peer ID and User-Agent. Peers and other trackers still see qBit NeoRS. \

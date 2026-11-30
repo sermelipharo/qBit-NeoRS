@@ -21,8 +21,10 @@ struct PrivacyPane: View {
                     Link("More information", destination: PreferenceLinks.anonymousMode)
                 }
                 .setting("anonymous_mode")
-                TrackerIdentitiesEditor(rules: $model.draft.advanced.trackerIdentities)
-                    .setting("tracker_identities")
+                if ExperimentalFeatures.trackerIdentities {
+                    TrackerIdentitiesEditor(rules: $model.draft.advanced.trackerIdentities)
+                        .setting("tracker_identities")
+                }
             }
 
             SettingsGroup(.vpn) {

@@ -923,7 +923,7 @@ The menu items, in order:
 
 **App additions (not in qBittorrent)**
 - `Copy Error Message`: present when a selected row (any kind) has a message. Copies the distinct messages, newline-joined.
-- qBit NeoRS only: `Identify As`, a submenu for the hosts of the selected real trackers. It offers `qBit NeoRS` (the default), then qBittorrent 5.3.1, Deluge 2.2.0, Transmission 4.1.4 and rTorrent 0.9.8. An item is checked when all selected hosts use it, and mixed when only some do.
+- qBit NeoRS only, **experimental and not in releases**: `Identify As`, a submenu. It and its Settings row are shown only after `defaults write mk.lex.qbitneors ExperimentalTrackerIdentities -bool YES`. It is a submenu for the hosts of the selected real trackers. It offers `qBit NeoRS` (the default), then qBittorrent 5.3.1, Deluge 2.2.0, Transmission 4.1.4 and rTorrent 0.9.8. An item is checked when all selected hosts use it, and mixed when only some do.
   - The rules are kept in `advanced.tracker_identities` (host and client). They are also editable in Settings › Privacy and are not part of the WebAPI.
   - Announces and scrapes to those hosts, for every torrent, carry the client's peer ID and `User-Agent`, generated as that client does (`bittorrent/identity.rs`, checked against each client's source). The random part stays the same for the run.
   - Peers and other trackers still see the session's own peer ID. Changes apply at the next announce.

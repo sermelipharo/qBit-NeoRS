@@ -60,8 +60,11 @@ struct TrackerContextMenu {
             sub.addAction(String(localized: "qBit NeoRS"), state: state(nil)) { model.setTrackerIdentity(nil, hosts: hosts) }
             sub.addDivider()
             for client in SpoofedClient.all {
-                sub.addAction(client.title, state: state(client),
-                              toolTip: String(localized: "This tracker sees the peer ID and User-Agent of \(client.title), for all torrents. Many private trackers ban accounts for this.")) {
+                let toolTip = String(localized: """
+                    This tracker sees the peer ID and User-Agent of \(client.title), for all torrents. \
+                    Many private trackers ban accounts for this.
+                    """)
+                sub.addAction(client.title, state: state(client), toolTip: toolTip) {
                     model.setTrackerIdentity(client, hosts: hosts)
                 }
             }

@@ -13,6 +13,7 @@ struct TrackerContextMenu {
         let id = item.id
         let ids = ids
         let urls = model.trackerURLs(rowIDs: ids)
+        let messages = model.trackerMessages(rowIDs: ids)
         let running = !item.state.isStopped
         menu.addAction(String(localized: "Add Trackers…"), symbol: Symbol.plus) { model.sheet = .addTrackers(id: id) }
         if !urls.isEmpty {
@@ -23,10 +24,26 @@ struct TrackerContextMenu {
             menu.addAction(String(localized: "Copy Tracker URL"), symbol: Symbol.docOnDoc) {
                 model.copyToPasteboard(urls.joined(separator: "\n"))
             }
-            if running {
-                menu.addAction(String(localized: "Force Reannounce to Selected Trackers"), symbol: Symbol.arrowClockwise) {
-                    model.reannounce([id])
+            // For trackers that reject the client ("not in the whitelist").
+            let hosts = model.trackerHosts(urls)
+            if !hosts.isEmpty {
+                let identity = Set(model.corePreferences.advanced.qbittorrentIdentityTrackers.map {
+                    $0.trimmingCharacters(in: .whitespaces).lowercased()
+                })
+                menu.addToggle(String(localized: "Identify as qBittorrent"), values: hosts.map(identity.contains),
+                               toolTip: String(localized: "This tracker sees qBittorrent's peer ID and User-Agent, for all torrents.")) {
+                    model.setQbittorrentIdentity($0, hosts: hosts)
                 }
+            }
+        }
+        if !messages.isEmpty {
+            menu.addAction(String(localized: "Copy Error Message"), symbol: Symbol.exclamationmarkTriangle) {
+                model.copyToPasteboard(messages.joined(separator: "\n"))
+            }
+        }
+        if !urls.isEmpty, running {
+            menu.addAction(String(localized: "Force Reannounce to Selected Trackers"), symbol: Symbol.arrowClockwise) {
+                model.reannounce([id])
             }
         }
         if running {

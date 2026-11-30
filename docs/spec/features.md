@@ -921,6 +921,10 @@ The menu items, in order:
    - `Force reannounce to selected trackers` (icon `reannounce` / `view-refresh`): only if the torrent is **not stopped**. Forces a reannounce to each selected tracker by index. If the DHT sticky row is in the selection, it forces a DHT announce.
 3. A separator, then `Force reannounce to all trackers` (same icon): only if the torrent is not stopped. Calls `forceReannounce()` (all trackers) plus `forceDHTAnnounce()`.
 
+**App additions (not in qBittorrent)**
+- `Copy Error Message`: present when a selected row (any kind) has a message. Copies the distinct messages, newline-joined.
+- qBit NeoRS only: `Identify as qBittorrent`, a toggle over the hosts of the selected real trackers (mixed when only some are on). Hosts that are on are kept in `advanced.qbittorrent_identity_trackers`, which is also editable in Settings › Privacy and is not part of the WebAPI. Announces and scrapes to those hosts, for every torrent, carry qBittorrent's peer ID and `User-Agent` for the compatible version (`-qB5310-…`, `qBittorrent/5.3.1`). The random part of that peer ID stays the same for the run. Peers and other trackers still see the session's own peer ID. The change applies at the next announce, with no engine restart. It is meant for private trackers that answer "your client is not in the whitelist". qBittorrent Neo needs no toggle: its core already sends qBittorrent's identity.
+
 **Keyboard and mouse**
 - `F2` and double-click: edit the selected tracker. With multi-select, only the last selected one is edited.
 - `deleteItem` key: remove the selected trackers.

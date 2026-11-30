@@ -72853,6 +72853,16 @@
         }
       }
     },
+    "Copy Error Message": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копировать сообщение об ошибке"
+          }
+        }
+      }
+    },
     "Copy IP:port": {
       "localizations": {
         "ar": {
@@ -128504,6 +128514,16 @@
         }
       }
     },
+    "For private trackers that only admit whitelisted clients: these trackers see qBittorrent's peer ID and User-Agent. Separate host names with commas.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для закрытых трекеров, которые пускают только клиентов из белого списка: эти трекеры видят peer ID и User-Agent qBittorrent. Имена хостов разделяйте запятыми."
+          }
+        }
+      }
+    },
     "Force Reannounce": {
       "localizations": {
         "ar": {
@@ -140893,6 +140913,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Значок:"
+          }
+        }
+      }
+    },
+    "Identify as qBittorrent": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Представляться как qBittorrent"
+          }
+        }
+      }
+    },
+    "Identify as qBittorrent to trackers:": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Представляться как qBittorrent трекерам:"
           }
         }
       }
@@ -197320,6 +197360,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "This tracker sees qBittorrent's peer ID and User-Agent, for all torrents.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот трекер видит peer ID и User-Agent qBittorrent во всех торрентах."
           }
         }
       }

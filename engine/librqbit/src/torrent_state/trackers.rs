@@ -451,9 +451,10 @@ impl Runner {
         let stopping = p.event == AnnounceEvent::Stopped;
         let (info_hash, alt_hash) = self.this.announce_hashes();
         let v2 = self.this.is_v2_hash(info_hash);
+        let (peer_id, user_agent) = ctx.identity_for(&s, &p.url, private);
         let req = AnnounceRequest {
             info_hash,
-            peer_id: ctx.peer_id(),
+            peer_id,
             port: ctx.announce_port(&s),
             uploaded: stats.uploaded,
             downloaded: stats.downloaded,
@@ -465,7 +466,7 @@ impl Runner {
             tracker_id: p.tracker_id.clone(),
         };
         let call = CallOptions {
-            user_agent: ctx.user_agent(&s, private),
+            user_agent,
             timeout: if stopping {
                 s.stop_tracker_timeout
             } else {
@@ -517,7 +518,7 @@ impl Runner {
         let ctx = self.ctx.clone();
         let s = ctx.settings();
         let call = CallOptions {
-            user_agent: ctx.user_agent(&s, self.this.is_private()),
+            user_agent: ctx.identity_for(&s, &p.url, self.this.is_private()).1,
             timeout: s.announce_timeout,
             ipv4_only: ctx.ipv4_only,
         };

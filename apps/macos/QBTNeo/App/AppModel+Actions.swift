@@ -86,6 +86,17 @@ extension AppModel {
         savePreferences(prefs)
     }
 
+    /// "Identify as qBittorrent" for the trackers on `hosts` (Trackers tab menu).
+    func setQbittorrentIdentity(_ value: Bool, hosts: [String]) {
+        var prefs = corePreferences
+        var list = prefs.advanced.qbittorrentIdentityTrackers
+            .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            .filter { !$0.isEmpty && !hosts.contains($0) }
+        if value { list += hosts }
+        prefs.advanced.qbittorrentIdentityTrackers = list
+        savePreferences(prefs)
+    }
+
     func savePreferences(_ prefs: Preferences) {
         guard let client else { return }
         do {

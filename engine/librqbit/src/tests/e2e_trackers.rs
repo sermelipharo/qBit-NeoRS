@@ -32,6 +32,7 @@ struct Announce {
     numwant: Option<u32>,
     key: Option<String>,
     user_agent: Option<String>,
+    peer_id: Vec<u8>,
 }
 
 #[derive(Default)]
@@ -98,6 +99,7 @@ fn handle_request(
             .get("key")
             .map(|k| String::from_utf8_lossy(k).into_owned()),
         user_agent: ua,
+        peer_id: p.get("peer_id").cloned().unwrap_or_default(),
     });
     match event.as_deref() {
         Some("stopped") => {
@@ -298,6 +300,16 @@ async fn e2e_trackers() -> anyhow::Result<()> {
     let client_dir = TempDir::with_prefix("test_e2e_trackers_client")?;
     let leecher = session(client_dir.path(), "leecher").await?;
     let leecher_port = leecher.listen_addr().unwrap().port();
+    // The leecher announces as another client to this tracker only; peers
+    // still see its own peer ID, and the download works all the same.
+    let other_id = crate::generate_azereus_style(*b"qB", (5, 3, 1, 0));
+    let mut s = leecher.tracker_settings();
+    s.identity_override = Some(crate::TrackerIdentity {
+        hosts: vec![tracker_addr.ip().to_string()],
+        peer_id: other_id,
+        user_agent: "qBittorrent/5.3.1".into(),
+    });
+    leecher.set_tracker_settings(s)?;
     let leecher_handle = leecher
         .add_torrent(
             AddTorrent::from_bytes(torrent.as_bytes()?),
@@ -319,6 +331,11 @@ async fn e2e_trackers() -> anyhow::Result<()> {
             .find(|a| a.port == leecher_port && a.event.as_deref() == Some("started"))
             .unwrap();
         assert_eq!(a.left, total_len);
+        assert_eq!(a.user_agent.as_deref(), Some("qBittorrent/5.3.1"));
+        assert_eq!(a.peer_id, other_id.0);
+        let seeder_announce = st.announces.iter().find(|a| a.port == seeder_port).unwrap();
+        assert_eq!(seeder_announce.user_agent.as_deref(), Some("test-seeder/1.0"));
+        assert_ne!(seeder_announce.peer_id, other_id.0);
     }
     timeout(
         Duration::from_secs(20),

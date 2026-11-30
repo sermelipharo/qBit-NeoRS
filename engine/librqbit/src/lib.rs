@@ -123,7 +123,7 @@ pub use torrent_state::live::{
         PRIORITY_IGNORE, PRIORITY_MAX,
     },
 };
-pub use session_trackers::TrackerSettings;
+pub use session_trackers::{TrackerIdentity, TrackerSettings};
 pub use torrent_state::trackers::TorrentTrackers;
 pub use torrent_state::webseeds::{WebSeedEditError, WebSeedState, WebSeedStatus};
 pub use torrent_state::{

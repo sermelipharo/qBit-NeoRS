@@ -641,6 +641,10 @@ pub struct AdvancedPrefs {
     /// qBit NeoRS: run Lua plugins (qBittorrent 5.3's plugins engine, a
     /// build option there). Off by default; not settable through the WebAPI.
     pub plugins_enabled: bool,
+    /// qBit NeoRS: tracker hosts that get qBittorrent's peer ID and
+    /// `User-Agent` in announces (private trackers that only admit
+    /// whitelisted clients). Lower-case; not settable through the WebAPI.
+    pub qbittorrent_identity_trackers: Vec<String>,
 }
 
 pub const DEFAULT_DHT_BOOTSTRAP_NODES: &str =
@@ -726,6 +730,7 @@ impl Default for AdvancedPrefs {
             dht_bootstrap_nodes: DEFAULT_DHT_BOOTSTRAP_NODES.into(),
             webtorrent_stun_server: "stun.l.google.com:19302".into(),
             plugins_enabled: false,
+            qbittorrent_identity_trackers: Vec::new(),
         }
     }
 }

@@ -63,6 +63,10 @@ final class DemoClient: CoreClient {
 
     func resetMainData() { mutate { $0.resetSync() } }
 
+    func torrent(hash: String) throws -> TorrentInfo {
+        try read { try $0.torrent(hash) }.info
+    }
+
     // MARK: Properties
 
     func properties(hash: String) throws -> TorrentProperties {

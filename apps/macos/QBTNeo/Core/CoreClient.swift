@@ -26,6 +26,9 @@ protocol CoreClient: AnyObject, Sendable {
     func syncMainData() -> MainDataUpdate
     func resetMainData()
 
+    /// One torrent by info hash (the Quick Look status).
+    func torrent(hash: String) throws -> TorrentInfo
+
     // MARK: Properties tabs
     func properties(hash: String) throws -> TorrentProperties
     func trackers(hash: String) throws -> [TrackerEntry]

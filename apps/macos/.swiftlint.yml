@@ -1,6 +1,8 @@
 included:
   - QBTNeo
   - QBTNeoWidgets
+  - QBTNeoQuickLook
+  - QuickLookShared
   - QBTNeoWidgetTests
   - QBTNeoUnitTests
   - WidgetShared

@@ -30,6 +30,7 @@ final class TorrentNamesModel {
         rules = Self.loadRules(gui.defaults)
         observedSwitches = Switches(gui)
         observeSwitches()
+        shareWithQuickLook()
     }
 
     var isCustomized: Bool { rules != NameRuleDefaults.rules }
@@ -112,7 +113,15 @@ final class TorrentNamesModel {
         cache?.replaceParser(makeParser(rules))
         revision &+= 1
         pushToCore()
+        shareWithQuickLook()
         onChange?()
+    }
+
+    /// The Quick Look extension parses `.torrent` names as the cards do.
+    private func shareWithQuickLook() {
+        let settings = QuickLookNameSettings(enabled: gui.parseTorrentNames, yearAsTag: gui.torrentNamesYearAsTag,
+                                             rules: isCustomized ? rules : nil)
+        Task.detached(priority: .utility) { settings.save() }
     }
 
     // MARK: Web UI
@@ -176,6 +185,7 @@ final class TorrentNamesModel {
             } else {
                 revision &+= 1
                 pushToCore()
+                shareWithQuickLook()
                 onChange?()
             }
         }

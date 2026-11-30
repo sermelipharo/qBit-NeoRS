@@ -32,10 +32,12 @@ targets:
       - path: QBTNeo
       - path: Generated
       - path: WidgetShared
+      - path: QuickLookShared
     dependencies:
       - framework: ../../build/QBTCoreFFI.xcframework
         embed: false
       - target: QBTNeoWidgets
+      - target: QBTNeoQuickLook
       - package: Sparkle
       - sdk: SystemConfiguration.framework
       - sdk: Security.framework
@@ -219,6 +221,59 @@ targets:
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"
 
+  QBTNeoQuickLook:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: QBTNeoQuickLook
+      - path: QuickLookShared
+      - path: QBTNeo/Shared/Formatting/UnitFormatter.swift
+      - path: QBTNeo/Shared/Design/Symbol.swift
+      - path: QBTNeo/Features/TorrentNames/Parsing
+      - path: QBTNeo/Features/TorrentNames/Chips/NameChipLabel.swift
+      - path: QBTNeo/Features/TorrentNames/Chips/NameChipStyle.swift
+      - path: QBTNeo/Features/TorrentNames/Chips/NameRuleCategory+ChipTint.swift
+      - path: QBTNeo/Features/TorrentNames/Settings/ChipFlowLayout.swift
+      - path: WidgetShared/WidgetNameChip.swift
+      - path: WidgetShared/WidgetText.swift
+    dependencies:
+      - sdk: QuickLookUI.framework
+      - sdk: SwiftUI.framework
+    configFiles:
+      Debug: Signing.xcconfig
+      Release: Signing.xcconfig
+    entitlements:
+      path: QBTNeoQuickLook/QBTNeoQuickLook.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.application-groups:
+          - $(QBT_APP_GROUP)
+    info:
+      path: QBTNeoQuickLook/Info.plist
+      properties:
+        QBTAppGroup: $(QBT_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TorrentPreviewController
+          NSExtensionAttributes:
+            QLSupportedContentTypes:
+              - org.bittorrent.torrent
+            QLSupportsSearchableItems: false
+    settings:
+      base:
+        PRODUCT_NAME: QBTNeoQuickLook
+        PRODUCT_BUNDLE_IDENTIFIER: mk.lex.qbitneors.quicklook
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: qBit NeoRS
+        INFOPLIST_KEY_NSHumanReadableCopyright: "GPL-3.0-or-later"
+        MARKETING_VERSION: "0.3.5"
+        CURRENT_PROJECT_VERSION: "11"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"
+
   QBTNeoWidgetTests:
     type: bundle.unit-test
     platform: macOS
@@ -260,6 +315,7 @@ targets:
       - path: QBTNeo/Features/Preferences/Components/IPAddressParser.swift
       - path: QBTNeo/Dialogs/ManageContent/ContentPath.swift
       - path: QBTNeo/Dialogs/ManageContent/ContentLayoutEdits.swift
+      - path: QBTNeoQuickLook/Parsing
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: mk.lex.qbitneors.unit-tests

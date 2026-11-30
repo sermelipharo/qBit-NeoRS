@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model: AppModel
     private var dockBadge: DockBadgeController?
     private var systemIntegration: SystemIntegration?
+    private var quickLookStatus: QuickLookStatusResponder?
     private var mainMenu: MainMenuController?
     #if DEBUG
     private var floatTimer: Timer?
@@ -58,6 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.widgets = widgets
             widgets.start()
         }
+        let quickLook = QuickLookStatusResponder(app: model)
+        quickLook.start()
+        quickLookStatus = quickLook
         Task { await model.start() }
     }
 

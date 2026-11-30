@@ -655,6 +655,13 @@ Other list behaviors:
 - **Window menu**: native, see 1.3.5. **Menu roles**: Quit, About, Preferences and Check for Updates move to the application menu.
 - **Close semantics**: the close button and ⌘W hide; Quit (⌘Q) exits (1.3.8).
 - No tray icon on macOS. `DesktopIntegration::isActive()` is always true there, so close-to-tray and minimize-to-tray prefs do not apply.
+- **Quick Look** (qBit NeoRS addition, not in qBittorrent): a preview extension (`QBTNeoQuickLook`, `org.bittorrent.torrent`).
+  - Header as on the cards: the content kind symbol, the parsed title (semibold) and the name's tags, then the original name (when it differs) and "N files, size". It parses with the app's rules and switches: the app writes `quicklook-names.json` into the App Group container whenever they differ from the built-in defaults; with "parse names" off the name is shown as is.
+  - Pieces (count × piece size), private flag, info hashes v1/v2, creator, creation date and comment (selectable).
+  - Trackers (BEP 12 tiers flattened, else `announce`) and web seeds show only the host and the scheme, since the address may carry a passkey; clicking a row copies the full address and shows "Copied".
+  - Files as a folder tree (v1 `files` without padding files, else the v2 `file tree`): folders first, then files, by name; folders show their file count and total size. Click a folder to open or close it; Option-click opens or closes everything under it. A single top folder starts open. Only visible rows are laid out.
+  - Status: when the app has the torrent, a panel under the header shows its state as on the cards (symbol and word in the state color), a progress bar, the percent and "downloaded of total" (the size when done), labelled "Already in qBit NeoRS". The sandboxed extension can't write to the App Group folder, so it asks over Darwin notifications: it sets the first 64 bits of the info hash (v1, else v2) as the state of `mk.lex.qbitneors.quicklook.query` and posts it; the app (idle otherwise, and silent while the UI is locked) looks the torrent up in the core, writes `QuickLook/<16 hex>.json` and posts `….answer.<16 hex>`. No answer within 2 s (app not running) shows no panel. Answers are removed after a minute.
+  - The sandboxed extension parses the file itself: files over 64 MiB, bencode nesting deeper than 64, more than 4 million values, or folders deeper than 32 are refused or flattened, and all text is shown verbatim.
 
 ---
 

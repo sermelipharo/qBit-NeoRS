@@ -929,6 +929,7 @@ The menu items, in order:
   - Peers and other trackers still see the session's own peer ID. Changes apply at the next announce.
   - The query is libtorrent's parameter set and order, so it matches qBittorrent and Deluge. Transmission and rTorrent order parameters differently, which only a tracker that inspects the order would notice.
   - BiglyBT (it adds `azver` and `azudp`) and µTorrent (closed source, so unverifiable) are deliberately not offered.
+  - The Settings help and the menu tooltips warn that many private trackers forbid spoofing and ban accounts for it. BakaBT is one of them.
   - It is meant for private trackers that answer "your client is not in the whitelist". qBittorrent Neo needs none of this: its core already sends qBittorrent's identity.
 
 **Keyboard and mouse**

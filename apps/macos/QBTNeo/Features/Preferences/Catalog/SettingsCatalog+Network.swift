@@ -67,7 +67,9 @@ extension SettingsCatalog {
             SettingSpec("tracker_identities", .encryption, String(localized: "Identify as another client to trackers:"),
                         help: String(localized: """
                             For private trackers that only admit whitelisted clients: each tracker host listed here sees \
-                            the chosen client's peer ID and User-Agent. Peers and other trackers still see qBit NeoRS.
+                            the chosen client's peer ID and User-Agent. Peers and other trackers still see qBit NeoRS. \
+                            Many private trackers forbid this and ban accounts for it: check the tracker's rules first, \
+                            or ask it to whitelist qBit NeoRS.
                             """),
                         keywords: ["peer ID", "User-Agent", "client whitelist", "not in the whitelist", "private tracker",
                                    "qBittorrent", "Deluge", "Transmission", "rTorrent"],

@@ -61,7 +61,7 @@ struct TrackerContextMenu {
             sub.addDivider()
             for client in SpoofedClient.all {
                 sub.addAction(client.title, state: state(client),
-                              toolTip: String(localized: "This tracker sees the peer ID and User-Agent of \(client.title), for all torrents.")) {
+                              toolTip: String(localized: "This tracker sees the peer ID and User-Agent of \(client.title), for all torrents. Many private trackers ban accounts for this.")) {
                     model.setTrackerIdentity(client, hosts: hosts)
                 }
             }

@@ -722,6 +722,34 @@
         "chips" : [
           [
             "seasonEpisode",
+            "S1"
+          ],
+          [
+            "resolution",
+            "480p"
+          ],
+          [
+            "source",
+            "DVD"
+          ],
+          [
+            "releaseGroup",
+            "Kumo-Subs"
+          ]
+        ],
+        "kind" : "video",
+        "name" : "[Kumo-Subs] Some Show Title S1 (DVD 480p)",
+        "title" : "Some Show Title",
+        "titleRange" : [
+          12,
+          27
+        ],
+        "yearAsChip" : true
+      },
+      {
+        "chips" : [
+          [
+            "seasonEpisode",
             "E1000"
           ],
           [
@@ -4649,6 +4677,34 @@
         "chips" : [
           [
             "seasonEpisode",
+            "S1"
+          ],
+          [
+            "resolution",
+            "480p"
+          ],
+          [
+            "source",
+            "DVD"
+          ],
+          [
+            "releaseGroup",
+            "Kumo-Subs"
+          ]
+        ],
+        "kind" : "video",
+        "name" : "[Kumo-Subs] Some Show Title S1 (DVD 480p)",
+        "title" : "Some Show Title",
+        "titleRange" : [
+          12,
+          27
+        ],
+        "yearAsChip" : false
+      },
+      {
+        "chips" : [
+          [
+            "seasonEpisode",
             "E1000"
           ],
           [
@@ -8166,6 +8222,12 @@
         "category" : "audio",
         "pattern" : "V0|V2(?=[ ._-]?VBR)|VBR",
         "template" : ""
+      },
+      {
+        "caseSensitive" : false,
+        "category" : "releaseGroup",
+        "pattern" : "^\\[((?!(?:ENG|English|RUS|Russian|Multi(?:ple)?|Hard|UKR|JPN|JAP|GER|FRA|FRE|ITA|SPA|ESP|KOR|CHI|CHS|CHT|POR|POL|TUR|ARA)[ ._-]?Sub)[^\\]\\[]{1,34}?[ ._-]?(?:Fan)?(?:Sub(?:s|bers?)?|Raws?))\\]",
+        "template" : "$1"
       },
       {
         "caseSensitive" : false,

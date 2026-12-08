@@ -197628,6 +197628,24 @@
         }
       }
     },
+    "names.rule.fansubGroup": {
+      "comment": "Built-in torrent name rule",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fansub group in leading brackets ([Name-Subs] …)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фансаб-группа в начальных скобках ([Name-Subs] …)"
+          }
+        }
+      }
+    },
     "names.rule.groupRelease": {
       "comment": "Built-in torrent name rule",
       "extractionState": "extracted_with_value",

@@ -101,7 +101,8 @@ enum NameRuleDefaults {
         NameRule(id: idPrefix + "otherAudio", category: .audio, pattern: #"ALAC|Opus|Vorbis|WAV|APE|DSD(?:64|128|256)?|Hi-?Res|Lossless"#),
         NameRule(id: idPrefix + "channels", category: .audio, pattern: #"[57]\.1|2\.0(?=[ ._-]?ch)"#, template: "$0"),
         NameRule(id: idPrefix + "vbr", category: .audio, pattern: #"V0|V2(?=[ ._-]?VBR)|VBR"#),
-        NameRule(id: idPrefix + "fansubGroup", category: .releaseGroup, pattern: #"^\[((?!(?:ENG|English|RUS|Russian|Multi(?:ple)?|Hard|UKR|JPN|JAP|GER|FRA|FRE|ITA|SPA|ESP|KOR|CHI|CHS|CHT|POR|POL|TUR|ARA)[ ._-]?Sub)[^\]\[]{1,34}?[ ._-]?(?:Fan)?(?:Sub(?:s|bers?)?|Raws?))\]"#, template: "$1"),
+        NameRule(id: idPrefix + "fansubGroup", category: .releaseGroup, pattern: #"^\[((?!(?:[A-Za-z]{2,3}|English|Russian|Ukrainian|Japanese|Chinese|Korean|Spanish|French|German|Italian|Multi(?:ple)?|Hard)[ ._-]?Sub)[^\]\[]{1,34}?[ ._-]?(?:Fan)?(?:Sub(?:s|bers?)?|Raws?))\]"#, template: "$1"),
+        NameRule(id: idPrefix + "trailingFansubGroup", category: .releaseGroup, pattern: #"\[((?!(?:[A-Za-z]{2,3}|English|Russian|Ukrainian|Japanese|Chinese|Korean|Spanish|French|German|Italian|Multi(?:ple)?|Hard)[ ._-]?Sub)[^\]\[]{1,34}?[ ._-]?(?:Fan)?(?:Sub(?:s|bers?)?|Raws?))\](?=\.[A-Za-z0-9]{2,4}$|$)"#, template: "$1"),
         NameRule(id: idPrefix + "multiSub", category: .subtitles, pattern: #"Multi(?:ple)?[ ._-]?Sub(?:title)?s?"#, template: "MultiSub"),
         NameRule(id: idPrefix + "engSub", category: .subtitles, pattern: #"(?:ENG|English)[ ._-]?Sub(?:title)?s?|Subs?[ ._-]?ENG"#, template: "ENG Sub"),
         NameRule(id: idPrefix + "rusSub", category: .subtitles, pattern: #"(?:RUS|Russian)[ ._-]?Sub(?:title)?s?|Subs?[ ._-]?RUS|Рус(?:ские|\.)?[ ._]?суб(?:титры)?"#, template: "RUS Sub"),
@@ -290,6 +291,7 @@ enum NameRuleDefaults {
         case "channels": String(localized: "names.rule.channels", defaultValue: "Audio channels (5.1)", comment: "Built-in torrent name rule")
         case "vbr": String(localized: "names.rule.vbr", defaultValue: "MP3 VBR (V0)", comment: "Built-in torrent name rule")
         case "fansubGroup": String(localized: "names.rule.fansubGroup", defaultValue: "Fansub group in leading brackets ([Name-Subs] …)", comment: "Built-in torrent name rule")
+        case "trailingFansubGroup": String(localized: "names.rule.trailingFansubGroup", defaultValue: "Fansub group in trailing brackets (… [Name-Subs])", comment: "Built-in torrent name rule")
         case "multiSub": String(localized: "names.rule.multiSub", defaultValue: "Multiple subtitles", comment: "Built-in torrent name rule")
         case "engSub": String(localized: "names.rule.engSub", defaultValue: "English subtitles", comment: "Built-in torrent name rule")
         case "rusSub": String(localized: "names.rule.rusSub", defaultValue: "Russian subtitles", comment: "Built-in torrent name rule")

@@ -11,6 +11,7 @@
 
 import { type Chip, ContentKindDetector, type ContentKind, isWholeToken, MAX_INPUT_LENGTH } from "./contentkind";
 import { compileIcu } from "./icuregex";
+import { LANGUAGE_EXPRESSION } from "./languages";
 
 /** Tag categories in display order (`NameRuleCategory`). */
 export const NAME_CATEGORIES = [
@@ -82,12 +83,28 @@ export function highestGroup(template: string): number | null {
   return highest;
 }
 
+/** `{lang}`: any language code or name (`NameRuleLanguages` in the app); escaped braces stay. */
+export function expandLanguages(pattern: string): string {
+  if (!pattern.includes("{lang}")) return pattern;
+  let out = "";
+  for (let i = 0; i < pattern.length; ) {
+    if (pattern[i] === "\\") {
+      out += pattern.slice(i, i + 2);
+      i += 2;
+    } else if (pattern.startsWith("{lang}", i)) {
+      out += LANGUAGE_EXPRESSION;
+      i += 6;
+    } else out += pattern[i++];
+  }
+  return out;
+}
+
 /** The rule compiled, or null when the app would not use it or JS cannot run it. */
 export function compileRule(spec: NameRuleSpec, spellOutCase = false): CompiledRule | null {
   const pattern = String(spec.pattern ?? "");
   const template = String(spec.template ?? "");
   if (!pattern.replace(/[ \t]/g, "") || pattern.length > MAX_PATTERN_LENGTH || template.length > MAX_TEMPLATE_LENGTH) return null;
-  const c = compileIcu(pattern, !spec.caseSensitive, spellOutCase);
+  const c = compileIcu(expandLanguages(pattern), !spec.caseSensitive, spellOutCase);
   if (!c) return null;
   const group = highestGroup(template);
   if (group != null && group > c.groups) return null;

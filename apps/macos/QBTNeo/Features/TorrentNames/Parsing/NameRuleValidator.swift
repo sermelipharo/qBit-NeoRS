@@ -32,7 +32,7 @@ enum NameRuleValidator {
         if pattern.trimmingCharacters(in: .whitespaces).isEmpty { return .failure(.emptyPattern) }
         if pattern.utf16.count > maxPatternLength { return .failure(.patternTooLong(limit: maxPatternLength)) }
         if rule.template.utf16.count > maxTemplateLength { return .failure(.templateTooLong(limit: maxTemplateLength)) }
-        guard let regex = compile(pattern, caseSensitive: rule.isCaseSensitive) else { return .failure(.invalidPattern) }
+        guard let regex = compile(NameRuleLanguages.expanded(pattern), caseSensitive: rule.isCaseSensitive) else { return .failure(.invalidPattern) }
         if let group = highestGroup(in: rule.template), group > regex.numberOfCaptureGroups { return .failure(.missingGroup(group)) }
         return .success(regex)
     }

@@ -50,7 +50,10 @@ struct NameRuleDetailForm: View {
                             .foregroundStyle(.red)
                     } else {
                         Text(String(localized: "names.editor.pattern.help",
-                                    defaultValue: "A regular expression, matched as a whole token: letters and digits never touch it.",
+                                    defaultValue: """
+                                        A regular expression, matched as a whole token: letters and digits never touch it. \
+                                        {lang} stands for any language code or name (en, eng, French, Français).
+                                        """,
                                     comment: "Name rules editor help"))
                             .font(.caption)
                             .foregroundStyle(.secondary)

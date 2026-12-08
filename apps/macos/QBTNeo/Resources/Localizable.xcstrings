@@ -348338,13 +348338,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A regular expression, matched as a whole token: letters and digits never touch it."
+            "value": "A regular expression, matched as a whole token: letters and digits never touch it. {lang} stands for any language code or name (en, eng, French, Français)."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Регулярное выражение, совпадающее с целым фрагментом: буквы и цифры не примыкают к нему."
+            "value": "Регулярное выражение, совпадающее с целым фрагментом: буквы и цифры не примыкают к нему. {lang} — любой код или название языка (en, eng, French, Français)."
           }
         }
       }

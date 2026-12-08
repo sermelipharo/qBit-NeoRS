@@ -806,6 +806,34 @@
         "chips" : [
           [
             "seasonEpisode",
+            "S1"
+          ],
+          [
+            "resolution",
+            "480p"
+          ],
+          [
+            "source",
+            "DVD"
+          ],
+          [
+            "releaseGroup",
+            "DB-Subs"
+          ]
+        ],
+        "kind" : "video",
+        "name" : "[DB-Subs] Some Show Title S1 (DVD 480p)",
+        "title" : "Some Show Title",
+        "titleRange" : [
+          10,
+          25
+        ],
+        "yearAsChip" : true
+      },
+      {
+        "chips" : [
+          [
+            "seasonEpisode",
             "E1000"
           ],
           [
@@ -4817,6 +4845,34 @@
         "chips" : [
           [
             "seasonEpisode",
+            "S1"
+          ],
+          [
+            "resolution",
+            "480p"
+          ],
+          [
+            "source",
+            "DVD"
+          ],
+          [
+            "releaseGroup",
+            "DB-Subs"
+          ]
+        ],
+        "kind" : "video",
+        "name" : "[DB-Subs] Some Show Title S1 (DVD 480p)",
+        "title" : "Some Show Title",
+        "titleRange" : [
+          10,
+          25
+        ],
+        "yearAsChip" : false
+      },
+      {
+        "chips" : [
+          [
+            "seasonEpisode",
             "E1000"
           ],
           [
@@ -8338,13 +8394,13 @@
       {
         "caseSensitive" : false,
         "category" : "releaseGroup",
-        "pattern" : "^\\[((?!(?:[A-Za-z]{2,3}|English|Russian|Ukrainian|Japanese|Chinese|Korean|Spanish|French|German|Italian|Multi(?:ple)?|Hard)[ ._-]?Sub)[^\\]\\[]{1,34}?[ ._-]?(?:Fan)?(?:Sub(?:s|bers?)?|Raws?))\\]",
+        "pattern" : "^\\[((?!(?:{lang}|Multi(?:ple)?|Hard)[ ._-]?Sub)[^\\]\\[]{1,34}?[ ._-]?(?:Fan)?(?:Sub(?:s|bers?)?|Raws?))\\]",
         "template" : "$1"
       },
       {
         "caseSensitive" : false,
         "category" : "releaseGroup",
-        "pattern" : "\\[((?!(?:[A-Za-z]{2,3}|English|Russian|Ukrainian|Japanese|Chinese|Korean|Spanish|French|German|Italian|Multi(?:ple)?|Hard)[ ._-]?Sub)[^\\]\\[]{1,34}?[ ._-]?(?:Fan)?(?:Sub(?:s|bers?)?|Raws?))\\](?=\\.[A-Za-z0-9]{2,4}$|$)",
+        "pattern" : "\\[((?!(?:{lang}|Multi(?:ple)?|Hard)[ ._-]?Sub)[^\\]\\[]{1,34}?[ ._-]?(?:Fan)?(?:Sub(?:s|bers?)?|Raws?))\\](?=\\.[A-Za-z0-9]{2,4}$|$)",
         "template" : "$1"
       },
       {

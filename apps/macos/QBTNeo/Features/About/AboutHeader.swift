@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// App icon, name and version (`qBit NeoRS v0.3.6 (64-bit)`).
+/// App icon, name and version (`qBit NeoRS v0.3.7 (64-bit)`).
 struct AboutHeader: View {
     let version: String
     let bitness: Int32

@@ -175,8 +175,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: qBit NeoRS
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_NSHumanReadableCopyright: "GPL-3.0-or-later"
-        MARKETING_VERSION: "0.3.6"
-        CURRENT_PROJECT_VERSION: "12"
+        MARKETING_VERSION: "0.3.7"
+        CURRENT_PROJECT_VERSION: "13"
         CODE_SIGN_STYLE: Manual
         ENABLE_HARDENED_RUNTIME: YES
         OTHER_LDFLAGS: ["-lresolv"]
@@ -214,8 +214,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: qBit NeoRS
         INFOPLIST_KEY_NSHumanReadableCopyright: "GPL-3.0-or-later"
-        MARKETING_VERSION: "0.3.6"
-        CURRENT_PROJECT_VERSION: "12"
+        MARKETING_VERSION: "0.3.7"
+        CURRENT_PROJECT_VERSION: "13"
         CODE_SIGN_STYLE: Manual
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
@@ -267,8 +267,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: qBit NeoRS
         INFOPLIST_KEY_NSHumanReadableCopyright: "GPL-3.0-or-later"
-        MARKETING_VERSION: "0.3.6"
-        CURRENT_PROJECT_VERSION: "12"
+        MARKETING_VERSION: "0.3.7"
+        CURRENT_PROJECT_VERSION: "13"
         CODE_SIGN_STYLE: Manual
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES

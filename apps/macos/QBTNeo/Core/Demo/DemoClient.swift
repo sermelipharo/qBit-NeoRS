@@ -40,10 +40,10 @@ final class DemoClient: CoreClient {
 
     func shutdown() {}
 
-    func version() -> String { "v0.3.7" }
+    func version() -> String { "v0.3.8" }
 
     func buildInfo() -> BuildInfo {
-        BuildInfo(app: "0.3.7", qbittorrentCompat: "5.3.2", webapi: "2.16.2", engine: "Demo session",
+        BuildInfo(app: "0.3.8", qbittorrentCompat: "5.3.2", webapi: "2.16.2", engine: "Demo session",
                   rustc: "-", platform: "macos", bitness: 64)
     }
 

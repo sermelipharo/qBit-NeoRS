@@ -92,11 +92,23 @@ struct AnnounceStats {
     downloaded: u64,
     left: u64,
     known: bool,
+    /// Every selected file is downloaded.
+    finished: bool,
 }
 
 impl AnnounceStats {
     fn is_seed(&self) -> bool {
         self.known && self.left == 0
+    }
+
+    /// Regular announces of a partial seed say `paused` (BEP 21), like
+    /// libtorrent's, so that trackers don't count it as a downloader.
+    fn event(&self, planned: AnnounceEvent) -> AnnounceEvent {
+        if planned == AnnounceEvent::None && self.known && self.finished && self.left > 0 {
+            AnnounceEvent::Paused
+        } else {
+            planned
+        }
     }
 }
 
@@ -393,6 +405,7 @@ impl Runner {
             if let Some(hns) = l.get_hns() {
                 s.left = total.saturating_sub(hns.have_bytes);
                 s.known = true;
+                s.finished = hns.finished();
             }
             self.last_stats = s;
             return s;
@@ -402,15 +415,16 @@ impl Runner {
         {
             let total = m.lengths().total_length();
             let have = t.with_state(|s| match s {
-                ManagedTorrentState::Paused(p) => Some(p.hns().have_bytes),
-                ManagedTorrentState::Live(l) => l.get_hns().map(|h| h.have_bytes),
+                ManagedTorrentState::Paused(p) => Some(*p.hns()),
+                ManagedTorrentState::Live(l) => l.get_hns(),
                 _ => None,
             });
             self.last_stats = AnnounceStats {
                 uploaded: 0,
                 downloaded: 0,
-                left: have.map(|h| total.saturating_sub(h)).unwrap_or(total),
+                left: have.map(|h| total.saturating_sub(h.have_bytes)).unwrap_or(total),
                 known: have.is_some(),
+                finished: have.is_some_and(|h| h.finished()),
             };
         }
         self.last_stats
@@ -459,7 +473,7 @@ impl Runner {
             uploaded: stats.uploaded,
             downloaded: stats.downloaded,
             left: stats.left,
-            event: p.event,
+            event: stats.event(p.event),
             key: self.this.key,
             num_want: Some(if stopping { 0 } else { s.num_want }),
             ip: ctx.announce_ip(&s),
@@ -628,6 +642,7 @@ async fn run_announcer(
             downloaded: 0,
             left: UNKNOWN_LEFT,
             known: false,
+            finished: false,
         },
     };
     r.refresh_live();

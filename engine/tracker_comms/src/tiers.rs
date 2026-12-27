@@ -789,7 +789,7 @@ impl TrackerList {
                 AnnounceEvent::Started => e.start_sent = true,
                 AnnounceEvent::Completed => e.complete_sent = true,
                 AnnounceEvent::Stopped => e.start_sent = false,
-                AnnounceEvent::None => {}
+                AnnounceEvent::None | AnnounceEvent::Paused => {}
             }
             self.prioritize(idx);
             Some(AppliedAnnounce { success: true })

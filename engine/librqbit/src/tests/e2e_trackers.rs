@@ -473,3 +473,59 @@ async fn e2e_trackers() -> anyhow::Result<()> {
 async fn test_e2e_trackers() -> anyhow::Result<()> {
     timeout(Duration::from_secs(90), e2e_trackers()).await?
 }
+
+/// With only some files selected, a finished torrent is a partial seed:
+/// regular announces carry `event=paused` (BEP 21) and the true `left`.
+async fn e2e_partial_seed() -> anyhow::Result<()> {
+    setup_test_logging();
+    let (tracker_addr, state) = start_tracker().await?;
+    let tracker_url = format!("http://{tracker_addr}/announce");
+    let files = create_default_random_dir_with_torrents(2, 64 * 1024, Some("test_e2e_partial_seed"));
+    let torrent = create_torrent(
+        files.path(),
+        CreateTorrentOptions {
+            name: None,
+            piece_length: Some(16384),
+            trackers: vec![tracker_url],
+        },
+        &BlockingSpawner::new(1),
+    )
+    .await?;
+    let session = session(files.path(), "partial").await?;
+    let port = session.listen_addr().context("no listen addr")?.port();
+    // The second file is neither wanted nor there.
+    let mut names: Vec<_> = std::fs::read_dir(files.path())?
+        .filter_map(|e| Some(e.ok()?.path()))
+        .filter(|p| p.is_file())
+        .collect();
+    names.sort();
+    std::fs::remove_file(names.last().context("no files")?)?;
+    let handle = session
+        .add_torrent(
+            AddTorrent::from_bytes(torrent.as_bytes()?),
+            Some(AddTorrentOptions {
+                output_folder: Some(files.path().to_str().unwrap().to_owned()),
+                only_files: Some(vec![0]),
+                overwrite: true,
+                ..Default::default()
+            }),
+        )
+        .await?
+        .into_handle()
+        .context("no handle")?;
+    wait_for("started", || has(&state, port, Some("started"))).await?;
+    // The tracker's minimum interval is a second.
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    handle.force_reannounce(None);
+    wait_for("paused", || has(&state, port, Some("paused"))).await?;
+    let st = state.lock();
+    let mine: Vec<_> = st.announces.iter().filter(|a| a.port == port).collect();
+    assert!(mine.iter().all(|a| a.left == 64 * 1024), "{mine:?}");
+    assert!(!mine.iter().any(|a| a.event.as_deref() == Some("completed")));
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn test_e2e_partial_seed() -> anyhow::Result<()> {
+    timeout(Duration::from_secs(60), e2e_partial_seed()).await?
+}

@@ -18,6 +18,9 @@ pub enum AnnounceEvent {
     Started,
     Completed,
     Stopped,
+    /// A regular announce of a partial seed (BEP 21): everything selected is
+    /// downloaded, but not the whole torrent.
+    Paused,
 }
 
 impl AnnounceEvent {
@@ -27,6 +30,7 @@ impl AnnounceEvent {
             AnnounceEvent::Started => Some("started"),
             AnnounceEvent::Completed => Some("completed"),
             AnnounceEvent::Stopped => Some("stopped"),
+            AnnounceEvent::Paused => Some("paused"),
         }
     }
 
@@ -37,6 +41,7 @@ impl AnnounceEvent {
             AnnounceEvent::Started => EVENT_STARTED,
             AnnounceEvent::Completed => EVENT_COMPLETED,
             AnnounceEvent::Stopped => EVENT_STOPPED,
+            AnnounceEvent::Paused => EVENT_PAUSED,
         }
     }
 }

@@ -9,29 +9,41 @@ import AppKit
 /// Cards are as tall as their content (`TransferCardHeights`); a sync
 /// re-lays out the grid only when a changed torrent's title, tags or
 /// activity (speeds or ETA, a second status line) changed.
+///
+/// Episodes of a season that were released separately share one card
+/// ("Group Episodes", `CardEntries`); it opens a list with a row per episode.
+/// The model knows only torrents: a group's card selects all its episodes.
 @MainActor
-final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegateFlowLayout {
+final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegate {
     let model: AppModel
     let collectionView = TransferCardsCollectionView()
     let scrollView = NSScrollView()
     private let layout = TransferCardsLayout()
     private let heights = TransferCardHeights()
-    private var ids: [String] = []
     private let observations = ObservationTasks()
     private var builder: TransferCardBuilder { TransferCardBuilder(gui: model.gui, labels: model.labels, names: model.names) }
 
     private var items: [TorrentItem] = []
-    private var indexByID: [String: Int] = [:]
+    private var itemByID: [String: TorrentItem] = [:]
+    private var list = CardEntries()
+    private var entries: [CardEntry] { list.entries }
+    /// Each torrent's episode tag, kept while its name stays the same.
+    private var tags: [String: (name: String, tag: EpisodeTag?)] = [:]
+    /// Open groups, latest last (saved in the defaults).
+    private var expanded: [String] = []
     private var seenRevision = 0
     private var isApplyingSelection = false
+    /// The element the last arrow key reached.
+    private var moveIndex: Int?
 
     init(model: AppModel) {
         self.model = model
         super.init()
         configure()
+        expanded = model.gui.defaults.stringArray(forKey: GUIPreferenceKey.expandedEpisodeGroups.rawValue) ?? []
         items = model.list.visibleItems
         seenRevision = model.list.rowsRevision
-        rebuildIndex()
+        list = makeEntries()
         collectionView.reloadData()
         applySelection(model.list.selection, scroll: false)
     }
@@ -39,12 +51,14 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
     private func configure() {
         collectionView.identifier = NSUserInterfaceItemIdentifier("TransferCards")
         collectionView.setAccessibilityLabel(String(localized: "Transfers"))
+        layout.makeGrid = { [weak self] columns, width in self?.makeGrid(columns: columns, cardWidth: width) ?? CardGrid() }
         collectionView.collectionViewLayout = layout
         collectionView.isSelectable = true
         collectionView.allowsMultipleSelection = true
         collectionView.allowsEmptySelection = true
         collectionView.backgroundColors = [.controlBackgroundColor]
         collectionView.register(TransferCardItem.self, forItemWithIdentifier: TransferCardItem.identifier)
+        collectionView.register(EpisodeRowItem.self, forItemWithIdentifier: EpisodeRowItem.identifier)
         collectionView.registerForDraggedTypes([.fileURL, .URL, .string])
         collectionView.setDraggingSourceOperationMask(.copy, forLocal: true)
         collectionView.setDraggingSourceOperationMask(.copy, forLocal: false)
@@ -60,6 +74,8 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
             guard let self else { return }
             model.requestRemove(model.list.selectedIDs, deleteFiles: shift)
         }
+        collectionView.disclosureHandler = { [weak self] path, isButton in self?.toggleGroup(at: path, isButton: isButton) ?? false }
+        collectionView.arrowHandler = { [weak self] direction, extends in self?.move(direction, extends: extends) }
         collectionView.keyHandler = { [weak self] event in self?.handleKey(event) ?? false }
         collectionView.onEmphasisChange = { [weak self] emphasized in self?.applyEmphasis(emphasized) }
 
@@ -76,7 +92,6 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
 
     private var laidOutWidth: CGFloat = 0
 
-    /// The flow layout keeps the delegate's sizes across a resize: ask again when the width changes.
     @objc private func clipFrameChanged() {
         let width = scrollView.contentView.bounds.width
         guard width != laidOutWidth else { return }
@@ -94,6 +109,7 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
         observations.observe({ list.visibleItems }, apply: { [weak self] in self?.applyItems($0) })
         observations.observe({ list.selection }, apply: { [weak self] in self?.applySelection($0, scroll: true) })
         observations.observe({ list.rowsRevision }, apply: { [weak self] in self?.applyRowChanges($0) })
+        observations.observe({ gui.groupEpisodes }, apply: { [weak self] _ in self?.regroup() })
         observations.observe({ names.revision }, apply: { [weak self] _ in self?.namesChanged() })
         observations.observe({
             DisplaySettings(scope: gui.stateColorScope, categories: labels.categories, tags: labels.tags)
@@ -118,9 +134,9 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
         let top = visible.minY + scrollView.contentInsets.top
         let paths = collectionView.indexPathsForVisibleItems().sorted()
         guard let first = paths.first(where: { (layout.layoutAttributesForItem(at: $0)?.frame.maxY ?? 0) > top }),
-              first.item < items.count, let frame = layout.layoutAttributesForItem(at: first)?.frame
+              entries.indices.contains(first.item), let id = entries[first.item].ids.first, let frame = layout.layoutAttributesForItem(at: first)?.frame
         else { return nil }
-        return TransferScrollPosition(topID: items[first.item].id, offset: top - frame.minY, x: 0)
+        return TransferScrollPosition(topID: id, offset: top - frame.minY, x: 0)
     }
 
     /// Scrolls the rebuilt view back to where the previous one (list or cards) was.
@@ -129,7 +145,7 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
         DispatchQueue.main.async { [weak self] in
             guard let self, let saved = model.list.savedScrollPosition else { return }
             model.list.savedScrollPosition = nil
-            guard let index = indexByID[saved.topID] else { return }
+            guard let index = list.index(of: saved.topID) else { return }
             scrollView.layoutSubtreeIfNeeded()
             collectionView.layoutSubtreeIfNeeded()
             guard let frame = layout.layoutAttributesForItem(at: IndexPath(item: index, section: 0))?.frame else { return }
@@ -142,28 +158,53 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
 
     // MARK: Items
 
-    private func rebuildIndex() {
-        indexByID.removeAll(keepingCapacity: true)
-        for (index, item) in items.enumerated() { indexByID[item.id] = index }
-        ids = items.map(\.id)
+    private func makeEntries() -> CardEntries {
+        itemByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        guard model.gui.groupEpisodes else {
+            tags = [:]
+            return CardEntries(ids: items.map(\.id))
+        }
+        if tags.count > 2 * items.count { tags = tags.filter { itemByID[$0.key] != nil } }
+        var grouping: [String: EpisodeTag] = [:]
+        for item in items { grouping[item.id] = tag(of: item) }
+        return CardEntries(ids: items.map(\.id), tags: grouping, expanded: Set(expanded))
+    }
+
+    private func tag(of item: TorrentItem) -> EpisodeTag? {
+        if let known = tags[item.id], known.name == item.name { return known.tag }
+        let tag = model.names.parsed(item.name).flatMap(EpisodeTag.init)
+        tags[item.id] = (item.name, tag)
+        return tag
     }
 
     private func applyItems(_ next: [TorrentItem]) {
         guard next.count != items.count || zip(next, items).contains(where: { $0 !== $1 }) else { return }
-        let previous = items
         items = next
-        rebuildIndex()
-        heights.retain(Set(ids))
+        regroup()
+    }
+
+    /// Shows the current torrents: rebuilds the elements and reloads what changed.
+    private func regroup() {
+        let previous = list
+        list = makeEntries()
+        heights.retain(Set(entries.compactMap(\.cardID)))
         heights.invalidateRows()
         isApplyingSelection = true
-        if previous.count != next.count {
-            collectionView.reloadData()
-        } else {
-            layout.invalidateLayout()
-            // Same cards in another order: reconfigure the positions that changed.
+        if list.hasSameShape(as: previous) {
+            // Same kinds of elements: reconfigure the positions that changed.
             var moved = Set<Int>()
-            for (index, pair) in zip(next, previous).enumerated() where pair.0 !== pair.1 { moved.insert(index) }
+            for (index, pair) in zip(entries, previous.entries).enumerated() where pair.0 != pair.1 {
+                if let id = pair.0.cardID { updateHeight(at: index, id: id) }
+                moved.insert(index)
+            }
+            layout.invalidateLayout()
             refresh(moved)
+        } else {
+            for (index, entry) in entries.enumerated() {
+                if case .group(let group, _) = entry { updateHeight(at: index, id: group.key) }
+            }
+            layout.invalidateLayout()
+            collectionView.reloadData()
         }
         isApplyingSelection = false
         applySelection(model.list.selection, scroll: false)
@@ -173,22 +214,50 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
         guard revision != seenRevision else { return }
         defer { seenRevision = revision }
         guard revision == seenRevision + 1 else {
-            refreshAll()
+            relayoutAll()
             return
         }
         let changed = model.list.changedIDs
-        let builder = builder
+        // A renamed torrent can join or leave a group.
+        if model.gui.groupEpisodes, changed.contains(where: { id in
+            guard let item = itemByID[id], let known = tags[id], known.name != item.name else { return false }
+            return known.tag != tag(of: item)
+        }) {
+            regroup()
+        }
         // A changed name, category or tag, or a torrent starting or stopping transfers, can change a card's height.
+        let indexes = Set(changed.flatMap(list.indexes))
         var relayout = false
-        for id in changed {
-            guard let index = indexByID[id] else { continue }
-            if heights.update(id, input: builder.layoutInput(items[index])) { relayout = true }
+        for index in indexes {
+            guard let id = entries[index].cardID else { continue }
+            if updateHeight(at: index, id: id) { relayout = true }
         }
         if relayout { layout.invalidateLayout() }
-        refresh(Set(changed.compactMap { indexByID[$0] }))
+        refresh(indexes)
+    }
+
+    /// Records what decides the card's height; true when that changed.
+    @discardableResult
+    private func updateHeight(at index: Int, id: String) -> Bool {
+        heights.update(id, input: layoutInput(at: index, builder: builder))
+    }
+
+    private func layoutInput(at index: Int, builder: TransferCardBuilder) -> TransferCardLayoutInput {
+        switch entries[index] {
+        case .torrent(let id): itemByID[id].map(builder.layoutInput) ?? TransferCardLayoutInput(title: "", chips: [])
+        case .group(let group, _): builder.layoutInput(group, items: members(group))
+        case .episode: TransferCardLayoutInput(title: "", chips: [])
+        }
+    }
+
+    private func members(_ group: EpisodeGroup) -> [TorrentItem] {
+        group.members.compactMap { itemByID[$0.id] }
     }
 
     private func namesChanged() {
+        tags = [:]
+        heights.removeAll()
+        regroup()
         relayoutAll()
     }
 
@@ -209,31 +278,93 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
         let builder = builder
         let emphasized = collectionView.isEmphasized
         for path in collectionView.indexPathsForVisibleItems() where indexes?.contains(path.item) ?? true {
-            guard path.item < items.count, let item = collectionView.item(at: path) as? TransferCardItem else { continue }
-            configure(item, with: items[path.item], builder: builder, emphasized: emphasized)
+            guard let item = collectionView.item(at: path) else { continue }
+            configure(item, at: path.item, builder: builder, emphasized: emphasized)
         }
     }
 
-    private func configure(_ item: TransferCardItem, with torrent: TorrentItem, builder: TransferCardBuilder, emphasized: Bool) {
-        let card = item.card
-        card.isEmphasized = emphasized
-        card.content = builder.content(torrent)
+    private func configure(_ item: NSCollectionViewItem, at index: Int, builder: TransferCardBuilder, emphasized: Bool) {
+        guard entries.indices.contains(index) else { return }
+        (item.view as? CardElementView)?.isEmphasized = emphasized
+        switch entries[index] {
+        case .torrent(let id):
+            guard let card = (item as? TransferCardItem)?.card, let torrent = itemByID[id] else { return }
+            card.toggleGroup = nil
+            card.content = builder.content(torrent)
+        case .group(let group, let isExpanded):
+            guard let card = (item as? TransferCardItem)?.card else { return }
+            card.toggleGroup = { [weak self] in self?.toggleGroup(group.key) }
+            card.content = builder.content(group, isExpanded: isExpanded, items: members(group))
+        case .episode(let member, let row, _):
+            guard let view = (item as? EpisodeRowItem)?.row, let torrent = itemByID[member.id],
+                  case .group(let group, _) = entries[index - row - 1] else { return }
+            view.content = builder.content(member, row: row, labelWidth: TransferCardBuilder.labelWidth(group), item: torrent)
+        }
     }
 
     private func applyEmphasis(_ emphasized: Bool) {
-        for case let item as TransferCardItem in collectionView.visibleItems() {
-            item.card.isEmphasized = emphasized
+        for item in collectionView.visibleItems() {
+            (item.view as? CardElementView)?.isEmphasized = emphasized
         }
     }
 
     private func ids(_ paths: Set<IndexPath>) -> [String] {
-        paths.sorted().compactMap { $0.item < items.count ? items[$0.item].id : nil }
+        var seen = Set<String>()
+        return paths.sorted().flatMap { entries.indices.contains($0.item) ? entries[$0.item].ids : [] }.filter { seen.insert($0).inserted }
+    }
+
+    // MARK: Episode groups
+
+    /// A click on a group's button, or a double-click on its card; false when the element has no such action.
+    private func toggleGroup(at path: IndexPath, isButton: Bool) -> Bool {
+        guard entries.indices.contains(path.item), case .group(let group, _) = entries[path.item] else { return false }
+        toggleGroup(group.key)
+        return true
+    }
+
+    private func toggleGroup(_ key: String) {
+        if let index = expanded.firstIndex(of: key) {
+            // Hidden rows can't stay selected on their own.
+            let selection = model.list.selection
+            for case .group(let group, _) in entries where group.key == key && !group.ids.allSatisfy(selection.contains) {
+                model.list.selection = selection.subtracting(group.ids)
+            }
+            expanded.remove(at: index)
+        } else {
+            expanded.append(key)
+        }
+        expanded = expanded.suffix(Self.maxSavedGroups)
+        model.gui.defaults.set(expanded, forKey: GUIPreferenceKey.expandedEpisodeGroups.rawValue)
+        regroup()
+    }
+
+    /// Forget the groups opened longest ago beyond this.
+    private static let maxSavedGroups = 100
+
+    /// Space opens or closes the selected groups.
+    private func toggleSelectedGroups() -> Bool {
+        let keys = collectionView.selectionIndexPaths.compactMap { path -> String? in
+            guard entries.indices.contains(path.item), case .group(let group, _) = entries[path.item] else { return nil }
+            return group.key
+        }
+        keys.forEach(toggleGroup)
+        return !keys.isEmpty
     }
 
     // MARK: Selection
 
     private func applySelection(_ selection: Set<String>, scroll: Bool) {
-        let paths = Set(selection.compactMap { indexByID[$0].map { IndexPath(item: $0, section: 0) } })
+        // Episodes selected elsewhere (the list view) are shown rather than selected out of sight.
+        let hidden = list.partlySelectedCollapsedGroups(selection)
+        if !hidden.isEmpty {
+            expanded = Array((expanded + hidden.sorted()).suffix(Self.maxSavedGroups))
+            list = makeEntries()
+            isApplyingSelection = true
+            layout.invalidateLayout()
+            collectionView.reloadData()
+            isApplyingSelection = false
+        }
+        let paths = Set(list.indexes(selecting: selection).map { IndexPath(item: $0, section: 0) })
         guard paths != collectionView.selectionIndexPaths else { return }
         isApplyingSelection = true
         collectionView.selectionIndexPaths = paths
@@ -245,8 +376,31 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
 
     private func selectionDidChange() {
         guard !isApplyingSelection else { return }
-        let selection = Set(ids(collectionView.selectionIndexPaths))
+        let selection = list.ids(selectedAt: Set(collectionView.selectionIndexPaths.map(\.item)), previous: model.list.selection)
         if selection != model.list.selection { model.list.selection = selection }
+        // A group's card and rows follow each other once the collection view is done with this change.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            applySelection(model.list.selection, scroll: false)
+        }
+    }
+
+    /// Arrow keys. With Shift, the reached element joins the selection.
+    private func move(_ direction: CardGrid.Direction, extends: Bool) {
+        let selected = collectionView.selectionIndexPaths.map(\.item)
+        // From the element reached last, else from the selection's edge; a group's rows don't count when its card is selected.
+        let cards = selected.filter { index in
+            guard case .episode(_, let row, _) = entries[index] else { return true }
+            return !selected.contains(index - row - 1)
+        }
+        let isForward = direction == .right || direction == .down
+        let start = moveIndex.flatMap { selected.contains($0) ? $0 : nil } ?? (isForward ? cards.max() : cards.min())
+        guard let target = start.map({ layout.grid.index(direction, from: $0, entries: entries) }) ?? (entries.isEmpty ? nil : 0) else { return }
+        moveIndex = target
+        let ids = Set(entries[target].ids)
+        model.list.selection = extends ? model.list.selection.union(ids) : ids
+        applySelection(model.list.selection, scroll: false)
+        collectionView.scrollToItems(at: [IndexPath(item: target, section: 0)], scrollPosition: .nearestHorizontalEdge)
     }
 
     func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
@@ -260,40 +414,52 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
     // MARK: Data source
 
     func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
-        items.count
+        entries.count
     }
 
     func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
-        let item = collectionView.makeItem(withIdentifier: TransferCardItem.identifier, for: indexPath)
-        if let card = item as? TransferCardItem, indexPath.item < items.count {
-            configure(card, with: items[indexPath.item], builder: builder, emphasized: self.collectionView.isEmphasized)
-        }
+        let isEpisode = entries.indices.contains(indexPath.item) && entries[indexPath.item].isEpisode
+        let item = collectionView.makeItem(withIdentifier: isEpisode ? EpisodeRowItem.identifier : TransferCardItem.identifier, for: indexPath)
+        configure(item, at: indexPath.item, builder: builder, emphasized: self.collectionView.isEmphasized)
         return item
     }
 
     // MARK: Layout
 
-    func collectionView(
-        _ collectionView: NSCollectionView, layout collectionViewLayout: NSCollectionViewLayout, sizeForItemAt indexPath: IndexPath
-    ) -> NSSize {
-        let width = layout.cardWidth
+    private func makeGrid(columns: Int, cardWidth: CGFloat) -> CardGrid {
         let builder = builder
-        let items = items
-        let height = heights.rowHeight(at: indexPath.item, ids: ids, columns: layout.columnCount, cardWidth: width) {
-            builder.layoutInput(items[$0])
+        let cards = entries.indices.filter { !entries[$0].isEpisode }
+        let rows = heights.rowHeights(ids: cards.compactMap { entries[$0].cardID }, columns: columns, cardWidth: cardWidth) {
+            layoutInput(at: cards[$0], builder: builder)
         }
-        return NSSize(width: width, height: height)
+        let metrics = TransferCardMetrics.self
+        return CardGrid(entries: entries, columns: columns, cardWidth: cardWidth, rowHeights: rows, metrics: CardGrid.Metrics(
+            spacing: metrics.spacing, stackInset: metrics.stackInset, trayInset: metrics.trayInset, episodeHeight: metrics.episodeHeight
+        ))
     }
 
     // MARK: Menu and keys
 
     private func menu(for paths: Set<IndexPath>) -> NSMenu? {
-        let targets = paths.sorted().compactMap { $0.item < items.count ? items[$0.item] : nil }
+        let targets = ids(paths).compactMap { itemByID[$0] }
         guard !targets.isEmpty else { return nil }
-        return TransferContextMenu(selection: TorrentSelection(model: model, items: targets)).makeMenu()
+        let menu = TransferContextMenu(selection: TorrentSelection(model: model, items: targets)).makeMenu()
+        let groups = paths.compactMap { path -> (key: String, isExpanded: Bool)? in
+            guard case .group(let group, let isExpanded) = entries[path.item] else { return nil }
+            return (group.key, isExpanded)
+        }
+        if groups.count == 1, let group = groups.first {
+            let toggle = MenuItemAction { [weak self] in self?.toggleGroup(group.key) }
+            menu.insertItem(toggle.makeItem(TransferCardView.disclosureTitle(isExpanded: group.isExpanded)), at: 0)
+            menu.insertItem(.separator(), at: 1)
+        }
+        return menu
     }
 
     private func handleKey(_ event: NSEvent) -> Bool {
+        if event.charactersIgnoringModifiers == " ", event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]) {
+            return toggleSelectedGroups()
+        }
         guard event.specialKey == .f2, model.list.selection.count == 1, let id = model.list.selection.first else { return false }
         model.requestRename(id)
         return true
@@ -306,10 +472,10 @@ final class TransferCardsController: NSObject, NSCollectionViewDataSource, NSCol
     }
 
     func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> (any NSPasteboardWriting)? {
-        guard indexPath.item < items.count else { return nil }
+        guard entries.indices.contains(indexPath.item) else { return nil }
         // One item per dragged card; the sidebar decodes and merges them.
         let item = NSPasteboardItem()
-        item.setString(TorrentDragPayload.encode([items[indexPath.item].id]), forType: .string)
+        item.setString(TorrentDragPayload.encode(entries[indexPath.item].ids), forType: .string)
         return item
     }
 

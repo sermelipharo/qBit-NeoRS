@@ -7,4 +7,6 @@ struct TransferCardLayoutInput: Equatable {
     var labels: [TableCellContent.Label] = []
     /// Speeds or an ETA: a second status line.
     var hasActivity = false
+    /// A group's title leaves room for its button.
+    var isGroup = false
 }

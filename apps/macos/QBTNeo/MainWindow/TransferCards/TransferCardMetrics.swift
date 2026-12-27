@@ -39,6 +39,18 @@ import AppKit
     static let kindSymbolSize: CGFloat = 13
     static let titleIndent: CGFloat = 22
 
+    /// The button that opens a group's episodes, before the state symbol.
+    static let disclosureSize = CGSize(width: 22, height: 18)
+    /// The two cards behind a collapsed group's card: how much further down
+    /// and narrower (on each side) each is than the one in front.
+    static let stackStep: CGFloat = 4
+    static let stackNarrowing: CGFloat = 7
+    /// Room for them below the card, inside its frame.
+    static let stackInset = 2 * stackStep
+    /// Between an episode panel's edges and its rows, on every side.
+    static let trayInset: CGFloat = 6
+    static let episodeHeight: CGFloat = 28
+
     static func lineHeight(_ font: NSFont) -> CGFloat {
         ceil(font.ascender - font.descender + font.leading)
     }
@@ -56,14 +68,16 @@ import AppKit
         progressHeight + groupSpacing + infoHeight(lines: infoLines) + padding
     }
 
-    /// Width of the title's text area in a card of `cardWidth` (between the kind and state symbols).
-    static func titleWidth(cardWidth: CGFloat) -> CGFloat {
-        max(cardWidth - 2 * padding - titleIndent - stateSymbolBox - stateSymbolGap, 0)
+    /// Width of the title's text area in a card of `cardWidth` (between the
+    /// kind symbol and the state symbol or a group's button).
+    static func titleWidth(cardWidth: CGFloat, isGroup: Bool) -> CGFloat {
+        let button = isGroup ? disclosureSize.width + stateSymbolGap : 0
+        return max(cardWidth - 2 * padding - titleIndent - stateSymbolBox - stateSymbolGap - button, 0)
     }
 
     /// Title lines for a title whose single-line width is `naturalWidth`.
-    static func titleLines(naturalWidth: CGFloat, cardWidth: CGFloat) -> Int {
-        naturalWidth <= titleWidth(cardWidth: cardWidth) ? 1 : titleLines
+    static func titleLines(naturalWidth: CGFloat, cardWidth: CGFloat, isGroup: Bool) -> Int {
+        naturalWidth <= titleWidth(cardWidth: cardWidth, isGroup: isGroup) ? 1 : titleLines
     }
 
     /// Single-line width of a title in the title font.

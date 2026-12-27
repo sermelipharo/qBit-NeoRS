@@ -348691,6 +348691,78 @@
         }
       }
     },
+    "viewMode.groupEpisodes": {
+      "comment": "View menu: cards combine a season's episodes that were added as separate torrents",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group Episodes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группировать серии"
+          }
+        }
+      }
+    },
+    "cards.group.expand": {
+      "comment": "Cards: opens a group's episode list",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Episodes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать серии"
+          }
+        }
+      }
+    },
+    "cards.group.collapse": {
+      "comment": "Cards: closes a group's episode list",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Episodes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть серии"
+          }
+        }
+      }
+    },
+    "cards.group.status": {
+      "comment": "Card of a season: a state, the number of episodes in it, the number of all episodes",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld of %3$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld из %3$lld"
+          }
+        }
+      }
+    },
     "cards.eta": {
       "comment": "Card: estimated time left",
       "extractionState": "extracted_with_value",

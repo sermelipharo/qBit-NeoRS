@@ -59,6 +59,14 @@ extension MainMenuController {
             menu.addItem(action.makeItem(mode.title, shortcut: CommandRegistry[id].shortcut))
         }
         menu.addItem(.separator())
+        let groupEpisodes = MenuItemAction(
+            isEnabled: { [model] in !model.lock.isLocked && viewModeGUI.transferViewMode == .cards },
+            isOn: { viewModeGUI.groupEpisodes }, perform: { viewModeGUI.groupEpisodes.toggle() }
+        )
+        menu.addItem(groupEpisodes.makeItem(String(
+            localized: "viewMode.groupEpisodes", defaultValue: "Group Episodes",
+            comment: "View menu: cards combine a season's episodes that were added as separate torrents"
+        )))
         menu.addItem(sortMenuItem())
         menu.addItem(.separator())
         menu.addItem(standardItem(SystemMenuTitle.text("Show Toolbar"), #selector(NSWindow.toggleToolbarShown(_:)), "t", [.command, .option]))

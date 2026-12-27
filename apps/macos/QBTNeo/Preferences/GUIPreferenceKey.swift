@@ -95,6 +95,10 @@ enum GUIPreferenceKey: String, CaseIterable {
     case searchResultColumns = "SearchTab/Columns"
     /// qBit NeoRS only: the transfer list as a table or as cards (`TransferViewMode`).
     case transferViewMode = "GUI/TransferList/ViewMode"
+    /// qBit NeoRS only: cards combine a season's separately released episodes.
+    case groupEpisodes = "GUI/TransferList/GroupEpisodes"
+    /// qBit NeoRS only: open episode groups (`EpisodeTag.key`).
+    case expandedEpisodeGroups = "GUI/TransferList/ExpandedEpisodeGroups"
 
     // Torrent names (qBit NeoRS only)
     case parseTorrentNames = "GUI/TorrentNames/Enabled"

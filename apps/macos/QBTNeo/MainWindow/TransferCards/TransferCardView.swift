@@ -9,8 +9,11 @@ import AppKit
 /// keeps the extra height between the two blocks. Redraws only when its
 /// content, selection or size changes. VoiceOver reads it as one element
 /// with a summary, and each tag as a child with its category.
+///
+/// A group of episodes has a button before the state symbol and one part of
+/// the progress bar per episode; while collapsed, two more cards show behind it.
 @MainActor
-final class TransferCardView: NSView {
+final class TransferCardView: CardElementView {
     var content = TransferCardContent() {
         didSet {
             guard content != oldValue else { return }
@@ -21,52 +24,41 @@ final class TransferCardView: NSView {
         }
     }
 
-    var isSelected = false {
-        didSet { if isSelected != oldValue { needsDisplay = true } }
-    }
-
-    /// Selected in the key window's focused cards view (accent outline) rather than gray.
-    var isEmphasized = false {
-        didSet { if isEmphasized != oldValue, isSelected { needsDisplay = true } }
-    }
-
-    /// Targeted by an open context menu (an outline like the table's focus ring).
-    var isMenuTarget = false {
-        didSet { if isMenuTarget != oldValue { needsDisplay = true } }
-    }
+    /// Opens or closes a group's episode list (VoiceOver's press on the button).
+    var toggleGroup: (() -> Void)?
 
     private var chipLayout: NameChipLayout?
     private var chipLayoutWidth: CGFloat = 0
     private var titleNaturalWidth: CGFloat = 0
 
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        layerContentsRedrawPolicy = .onSetNeedsDisplay
-        setAccessibilityElement(true)
-        setAccessibilityRole(.group)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    override var isFlipped: Bool { true }
-    override var isOpaque: Bool { false }
-
     override func setFrameSize(_ newSize: NSSize) {
         if newSize.width != frame.width { invalidateChipLayout() }
-        // The layer redraws only on request (`.onSetNeedsDisplay`): a new size needs a new drawing.
-        if newSize != frame.size { needsDisplay = true }
         super.setFrameSize(newSize)
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
     }
 
     private func invalidateChipLayout() {
         chipLayout = nil
+    }
+
+    /// The card itself; a collapsed group's frame also holds the cards behind it.
+    private var cardRect: CGRect {
+        var rect = bounds
+        if content.isExpanded == false { rect.size.height -= TransferCardMetrics.stackInset }
+        return rect
+    }
+
+    /// A group's button (flipped coordinates), or nil.
+    private var disclosureRect: CGRect? {
+        guard content.isGroup else { return nil }
+        let metrics = TransferCardMetrics.self
+        let size = metrics.disclosureSize
+        let maxX = bounds.width - metrics.padding - metrics.stateSymbolBox - metrics.stateSymbolGap
+        return CGRect(x: maxX - size.width, y: metrics.padding + (metrics.titleLineHeight - size.height) / 2, width: size.width, height: size.height)
+    }
+
+    /// Whether a click at `point` (this view's coordinates) is on the group's button.
+    func isDisclosure(at point: CGPoint) -> Bool {
+        disclosureRect?.insetBy(dx: -4, dy: -6).contains(point) ?? false
     }
 
     private var innerWidth: CGFloat { max(bounds.width - 2 * TransferCardMetrics.padding, 0) }
@@ -80,7 +72,7 @@ final class TransferCardView: NSView {
     }
 
     private var titleLines: Int {
-        TransferCardMetrics.titleLines(naturalWidth: titleNaturalWidth, cardWidth: bounds.width)
+        TransferCardMetrics.titleLines(naturalWidth: titleNaturalWidth, cardWidth: bounds.width, isGroup: content.isGroup)
     }
 
     /// Top of the tags (flipped coordinates).
@@ -98,8 +90,10 @@ final class TransferCardView: NSView {
         let width = innerWidth
         let firstLineMidY = metrics.padding + metrics.titleLineHeight / 2
         drawKind(lineMidY: firstLineMidY)
-        drawStateSymbol(lineMidY: firstLineMidY)
-        drawTitle(in: CGRect(x: x + metrics.titleIndent, y: metrics.padding, width: metrics.titleWidth(cardWidth: bounds.width),
+        drawSymbol(content.stateSymbol, color: content.stateColor, pointSize: metrics.stateSymbolBox - 2, weight: .regular,
+                   box: metrics.stateSymbolBox, center: CGPoint(x: bounds.width - metrics.padding - metrics.stateSymbolBox / 2, y: firstLineMidY))
+        drawDisclosure()
+        drawTitle(in: CGRect(x: x + metrics.titleIndent, y: metrics.padding, width: metrics.titleWidth(cardWidth: bounds.width, isGroup: content.isGroup),
                              height: CGFloat(titleLines) * metrics.titleLineHeight))
 
         let chips = currentChipLayout()
@@ -107,7 +101,7 @@ final class TransferCardView: NSView {
 
         // The bottom block, from the card's bottom edge up.
         let infoLines = content.hasActivity ? 2 : 1
-        var y = bounds.height - metrics.bottomBlockHeight(infoLines: infoLines)
+        var y = cardRect.height - metrics.bottomBlockHeight(infoLines: infoLines)
         drawProgress(in: CGRect(x: x, y: y, width: width, height: metrics.progressHeight))
         y += metrics.progressHeight + metrics.groupSpacing
 
@@ -120,16 +114,17 @@ final class TransferCardView: NSView {
     }
 
     private func drawBackground() {
-        let rect = bounds.insetBy(dx: 0.5, dy: 0.5)
-        let path = NSBezierPath(roundedRect: rect, xRadius: TransferCardMetrics.cornerRadius, yRadius: TransferCardMetrics.cornerRadius)
+        let radius = TransferCardMetrics.cornerRadius
+        let card = cardRect
+        if content.isExpanded == false { drawStack(behind: card) }
+        let path = NSBezierPath(roundedRect: card.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
         NSColor.quaternarySystemFill.setFill()
         path.fill()
         if isSelected {
             let accent = isEmphasized ? NSColor.selectedContentBackgroundColor : NSColor.unemphasizedSelectedContentBackgroundColor
             accent.withAlphaComponent(isEmphasized ? 0.14 : 0.5).setFill()
             path.fill()
-            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 1.5, dy: 1.5), xRadius: TransferCardMetrics.cornerRadius - 1,
-                                    yRadius: TransferCardMetrics.cornerRadius - 1)
+            let ring = NSBezierPath(roundedRect: card.insetBy(dx: 1.5, dy: 1.5), xRadius: radius - 1, yRadius: radius - 1)
             ring.lineWidth = isEmphasized ? 3 : 2
             (isEmphasized ? NSColor.selectedContentBackgroundColor : NSColor.tertiaryLabelColor).setStroke()
             ring.stroke()
@@ -139,35 +134,49 @@ final class TransferCardView: NSView {
             path.stroke()
         }
         if isMenuTarget {
-            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: TransferCardMetrics.cornerRadius,
-                                    yRadius: TransferCardMetrics.cornerRadius)
+            let ring = NSBezierPath(roundedRect: card.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius)
             ring.lineWidth = 2
             NSColor.keyboardFocusIndicatorColor.setStroke()
             ring.stroke()
         }
     }
 
-    /// The content kind symbol, centered on the title's first line.
-    private func drawKind(lineMidY: CGFloat) {
-        let configuration = NSImage.SymbolConfiguration(pointSize: TransferCardMetrics.kindSymbolSize, weight: .medium)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [.secondaryLabelColor]))
-            .applying(.preferringMonochrome())
-        guard let image = SymbolImageCache.image(content.kind.symbol)?.withSymbolConfiguration(configuration) else { return }
-        let box = TransferCardMetrics.titleIndent - 4
-        let size = image.size
-        image.draw(in: CGRect(x: TransferCardMetrics.padding + (box - size.width) / 2, y: lineMidY - size.height / 2,
-                              width: size.width, height: size.height))
+    /// The edges of two more cards below a collapsed group's card. The fills
+    /// are translucent, so each is clipped to what the card in front leaves.
+    private func drawStack(behind card: CGRect) {
+        let radius = TransferCardMetrics.cornerRadius
+        var front = card
+        for _ in 0..<2 {
+            var behind = front.insetBy(dx: TransferCardMetrics.stackNarrowing, dy: 0)
+            behind.origin.y += TransferCardMetrics.stackStep
+            NSGraphicsContext.saveGraphicsState()
+            let clip = NSBezierPath(rect: bounds)
+            clip.append(NSBezierPath(roundedRect: front, xRadius: radius, yRadius: radius))
+            clip.windingRule = .evenOdd
+            clip.addClip()
+            let path = NSBezierPath(roundedRect: behind.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
+            NSColor.quinarySystemFill.setFill()
+            path.fill()
+            NSColor.separatorColor.setStroke()
+            path.stroke()
+            NSGraphicsContext.restoreGraphicsState()
+            front = behind
+        }
     }
 
-    /// The state symbol in the top-right corner, centered on the title's first
-    /// line, always in the state color.
-    private func drawStateSymbol(lineMidY: CGFloat) {
-        let box = TransferCardMetrics.stateSymbolBox
-        guard let image = Self.symbol(content.stateSymbol, color: content.stateColor) else { return }
-        let scale = min(box / max(image.size.width, 1), box / max(image.size.height, 1), 1)
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let centerX = bounds.width - TransferCardMetrics.padding - box / 2
-        image.draw(in: CGRect(x: centerX - size.width / 2, y: lineMidY - size.height / 2, width: size.width, height: size.height))
+    private func drawDisclosure() {
+        guard let rect = disclosureRect else { return }
+        NSColor.quaternarySystemFill.setFill()
+        NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
+        drawSymbol(content.isExpanded == true ? Symbol.chevronUp : Symbol.chevronDown, color: .secondaryLabelColor, pointSize: 10, weight: .bold,
+                   box: 12, center: CGPoint(x: rect.midX, y: rect.midY))
+    }
+
+    /// The content kind symbol, centered on the title's first line.
+    private func drawKind(lineMidY: CGFloat) {
+        let box = TransferCardMetrics.titleIndent - 4
+        drawSymbol(content.kind.symbol, color: .secondaryLabelColor, pointSize: TransferCardMetrics.kindSymbolSize, weight: .medium, box: box + 4,
+                   center: CGPoint(x: TransferCardMetrics.padding + box / 2, y: lineMidY))
     }
 
     /// Fixed line height: a fallback font (an em dash, CJK) must not make two lines taller than the card allows.
@@ -179,12 +188,6 @@ final class TransferCardView: NSView {
         return style
     }()
 
-    private static let tailParagraph: NSParagraphStyle = {
-        let style = NSMutableParagraphStyle()
-        style.lineBreakMode = .byTruncatingTail
-        return style
-    }()
-
     private func drawTitle(in rect: CGRect) {
         let attributes: [NSAttributedString.Key: Any] = [
             .font: TransferCardMetrics.titleFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: Self.titleParagraph,
@@ -192,20 +195,18 @@ final class TransferCardView: NSView {
         (content.title as NSString).draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attributes)
     }
 
+    /// One bar, or a group's one per episode while each is at least as wide as it is high.
     private func drawProgress(in rect: CGRect) {
-        let radius = rect.height / 2
-        NSColor.quaternaryLabelColor.setFill()
-        NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
-        let fraction = min(max(content.progress, 0), 1)
-        guard fraction > 0 else { return }
-        let filled = CGRect(x: rect.minX, y: rect.minY, width: max(rect.width * fraction, rect.height), height: rect.height)
-        let tint = content.progressTint ?? .controlAccentColor
-        (content.dimsProgress ? tint.withAlphaComponent(0.45) : tint).setFill()
-        NSBezierPath(roundedRect: filled, xRadius: radius, yRadius: radius).fill()
-    }
-
-    private func infoAttributes(_ color: NSColor) -> [NSAttributedString.Key: Any] {
-        [.font: TransferCardMetrics.infoFont, .foregroundColor: color, .paragraphStyle: Self.tailParagraph]
+        let bars = content.episodeBars
+        let gap: CGFloat = bars.count <= 20 ? 3 : 1
+        let width = (rect.width - CGFloat(max(bars.count - 1, 0)) * gap) / CGFloat(max(bars.count, 1))
+        guard bars.count > 1, width >= rect.height else {
+            content.bar.draw(in: rect)
+            return
+        }
+        for (index, bar) in bars.enumerated() {
+            bar.draw(in: CGRect(x: rect.minX + CGFloat(index) * (width + gap), y: rect.minY, width: width, height: rect.height))
+        }
     }
 
     /// Status (bold rounded, in the state color when "Color by state" includes
@@ -213,14 +214,12 @@ final class TransferCardView: NSView {
     /// What does not fit gives way: the ratio first, then the percent (the bar
     /// shows it), then the status is truncated. VoiceOver reads them all.
     private func drawStatusLine(in rect: CGRect) {
-        let status = NSMutableAttributedString(string: content.statusText, attributes: [
-            .font: TransferCardMetrics.statusFont, .foregroundColor: content.statusTextColor ?? NSColor.labelColor,
-            .paragraphStyle: Self.tailParagraph,
-        ])
-        let size = content.sizeText
+        let status = NSMutableAttributedString(string: content.statusText, attributes: statusAttributes(content.statusTextColor))
+        var size = content.sizeText
+        if !content.shortSizeText.isEmpty, ceil(status.size().width) + Self.pairGap + textWidth(size) > rect.width { size = content.shortSizeText }
         let sizeWidth = textWidth(size)
         var fits = true
-        if !content.percentText.isEmpty, content.progress < 1 {
+        if !content.percentText.isEmpty, content.bar.fraction < 1 {
             let percent = NSAttributedString(string: " · " + content.percentText, attributes: infoAttributes(.secondaryLabelColor))
             fits = ceil(status.size().width) + ceil(percent.size().width) + Self.pairGap + sizeWidth <= rect.width
             if fits { status.append(percent) }
@@ -258,14 +257,6 @@ final class TransferCardView: NSView {
                   options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
-    private static func symbol(_ name: String, color: NSColor) -> NSImage? {
-        guard !name.isEmpty else { return nil }
-        let configuration = NSImage.SymbolConfiguration(pointSize: TransferCardMetrics.stateSymbolBox - 2, weight: .regular)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
-            .applying(.preferringMonochrome())
-        return SymbolImageCache.image(name)?.withSymbolConfiguration(configuration)
-    }
-
     // MARK: Accessibility
 
     override func accessibilityLabel() -> String? {
@@ -275,7 +266,7 @@ final class TransferCardView: NSView {
         }
         parts += content.labels.map(\.name)
         parts.append(content.statusText)
-        if content.progress < 1 { parts.append(content.percentText) }
+        if content.bar.fraction < 1 { parts.append(content.percentText) }
         parts += [content.ratioText, content.sizeText, content.downloadText, content.uploadText, content.etaText]
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
@@ -284,16 +275,15 @@ final class TransferCardView: NSView {
         content.name == content.title ? nil : content.name
     }
 
-    override func isAccessibilitySelected() -> Bool { isSelected }
-
     override func accessibilityChildren() -> [Any]? {
         let layout = currentChipLayout()
-        guard !layout.placed.isEmpty else { return nil }
+        let button = disclosureElement()
+        guard !layout.placed.isEmpty else { return button.map { [$0] } }
         let origin = chipsOrigin
         let category = String(localized: "Category")
         let tag = String(localized: "cards.tag", defaultValue: "Tag", comment: "VoiceOver: a torrent tag shown on a card")
         let firstLabel = layout.placed.firstIndex { if case .label = $0.item { true } else { false } }
-        return layout.placed.enumerated().map { index, placed in
+        let tags = layout.placed.enumerated().map { index, placed in
             let element = NSAccessibilityElement()
             element.setAccessibilityRole(.staticText)
             element.setAccessibilityParent(self)
@@ -312,5 +302,22 @@ final class TransferCardView: NSView {
             element.setAccessibilityFrameInParentSpace(CGRect(x: frame.minX, y: bounds.height - frame.maxY, width: frame.width, height: frame.height))
             return element
         }
+        return tags + (button.map { [$0] } ?? [])
+    }
+
+    private func disclosureElement() -> NSAccessibilityElement? {
+        guard let rect = disclosureRect, let isExpanded = content.isExpanded else { return nil }
+        let element = CardButtonElement { [weak self] in self?.toggleGroup?() }
+        element.setAccessibilityRole(.button)
+        element.setAccessibilityParent(self)
+        element.setAccessibilityLabel(Self.disclosureTitle(isExpanded: isExpanded))
+        element.setAccessibilityFrameInParentSpace(CGRect(x: rect.minX, y: bounds.height - rect.maxY, width: rect.width, height: rect.height))
+        return element
+    }
+
+    static func disclosureTitle(isExpanded: Bool) -> String {
+        isExpanded
+            ? String(localized: "cards.group.collapse", defaultValue: "Hide Episodes", comment: "Cards: closes a group's episode list")
+            : String(localized: "cards.group.expand", defaultValue: "Show Episodes", comment: "Cards: opens a group's episode list")
     }
 }

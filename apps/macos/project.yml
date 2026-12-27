@@ -302,6 +302,7 @@ targets:
       - path: QBTNeo/App/Termination/SheetDismissal.swift
       - path: QBTNeo/App/AppRelaunchArguments.swift
       - path: QBTNeo/Features/TorrentNames/Parsing
+      - path: QBTNeo/MainWindow/TransferCards/Episodes
       - path: QBTNeo/Shared/Design/Symbol.swift
       - path: QBTNeo/Features/Preferences/Catalog/SettingTier.swift
       - path: QBTNeo/Features/Preferences/Catalog/SettingsSearchIndex.swift

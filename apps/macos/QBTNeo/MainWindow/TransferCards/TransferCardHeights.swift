@@ -39,18 +39,17 @@ final class TransferCardHeights {
         entries = entries.filter { ids.contains($0.key) }
     }
 
-    /// The height of the row that holds `index`; rows are computed once per item list, column count and width.
-    func rowHeight(at index: Int, ids: [String], columns: Int, cardWidth: CGFloat, input: (Int) -> TransferCardLayoutInput) -> CGFloat {
+    /// The heights of the grid's rows; computed once per card list, column count and width.
+    func rowHeights(ids: [String], columns: Int, cardWidth: CGFloat, input: (Int) -> TransferCardLayoutInput) -> [CGFloat] {
         let key = (ids.count, columns, cardWidth)
         if rowsKey.map({ $0 != key }) ?? true {
             rows = computeRows(ids: ids, columns: max(columns, 1), cardWidth: cardWidth, input: input)
             rowsKey = key
         }
-        let row = index / max(columns, 1)
-        return row < rows.count ? rows[row] : TransferCardMetrics.height(titleLines: 1, chipLines: 0, infoLines: 1)
+        return rows
     }
 
-    /// Recomputes the rows on next use (the torrents' order changed).
+    /// Recomputes the rows on next use (the cards' order changed).
     func invalidateRows() {
         rowsKey = nil
     }
@@ -72,7 +71,7 @@ final class TransferCardHeights {
     }
 
     private static func height(_ entry: Entry, cardWidth: CGFloat) -> CGFloat {
-        let titleLines = TransferCardMetrics.titleLines(naturalWidth: entry.titleWidth, cardWidth: cardWidth)
+        let titleLines = TransferCardMetrics.titleLines(naturalWidth: entry.titleWidth, cardWidth: cardWidth, isGroup: entry.input.isGroup)
         let chipLines: Int
         if entry.input.chips.isEmpty, entry.input.labels.isEmpty {
             chipLines = 0

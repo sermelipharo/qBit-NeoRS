@@ -35,6 +35,7 @@ enum UIScenarios {
             case "tables": try await tables(driver)
             case "quit-presented": try await quitPresented(driver)
             case "cards": try await cards(driver)
+            case "cards-groups": try await cardsGroups(driver)
             case "cards-shots": try await cardsShots(driver)
             default: throw UIDriver.Failure(description: "unknown scenario \(name)")
             }

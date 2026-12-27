@@ -141,7 +141,10 @@ Rules:
   `TransferCardsController`, an `NSCollectionView` of reused self-drawn
   cards sized to their content (`TransferCardHeights`) that shares the list
   model's selection, sorting, filters and actions. Only the chosen view
-  exists.
+  exists. Episodes of one season group into one card: `CardEntries` and
+  `CardGrid` (`TransferCards/Episodes`, plain types without AppKit) decide
+  what shares a card and where cards, episode lines and the panel around
+  them go; the lines are ordinary collection items.
 * The main menu is a hand-built `NSMenu` (`App/MainMenu`, rendered from the
   command registry and validated on demand) instead of SwiftUI `Commands`,
   whose per-item view graphs cost several MB; SwiftUI's default commands are

@@ -109,10 +109,10 @@ extension UIScenarios {
             (rows[key] ?? []).map { "\($0.content.kind.rawValue)·\(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: " ")
         }
         d.log("CARDS \(cards.count): " + summary.joined(separator: " | "))
-        if let collection = d.views(in: window, classNameContains: "TransferCardsCollectionView").first as? NSCollectionView,
-           let layout = collection.collectionViewLayout as? TransferCardsLayout {
-            d.log("layout columns=\(layout.columnCount) cardWidth=\(layout.cardWidth) contentWidth=\(layout.contentWidth) "
-                + "collection=\(collection.frame.width) clip=\(collection.enclosingScrollView?.contentView.bounds.width ?? 0)")
+        if let collection = d.views(in: window, classNameContains: "TransferCardsCollectionView").first as? NSCollectionView {
+            let width = collection.enclosingScrollView?.contentView.bounds.width ?? 0
+            let columns = TransferCardsLayout.columns(for: width)
+            d.log("layout columns=\(columns.count) cardWidth=\(columns.itemWidth) collection=\(collection.frame.width) clip=\(width)")
         }
     }
 
@@ -125,7 +125,7 @@ extension UIScenarios {
             guard seen.insert(content.kind).inserted else { continue }
             let heights = TransferCardHeights()
             heights.update(item.id, input: builder.layoutInput(item))
-            let height = heights.rowHeight(at: 0, ids: [item.id], columns: 1, cardWidth: width) { _ in builder.layoutInput(item) }
+            let height = heights.rowHeights(ids: [item.id], columns: 1, cardWidth: width) { _ in builder.layoutInput(item) }[0]
             for name in [NSAppearance.Name.aqua, .darkAqua] {
                 let file = "\(d.directory)/card-\(content.kind.rawValue)-\(name == .aqua ? "light" : "dark").png"
                 renderCard(content, size: NSSize(width: width, height: height), appearance: NSAppearance(named: name), to: file)

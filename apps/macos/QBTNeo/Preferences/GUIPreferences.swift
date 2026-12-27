@@ -31,6 +31,8 @@ final class GUIPreferences {
     var useRegexFilter: Bool { didSet { set(useRegexFilter, .useRegexFilter) } }
     /// List or cards (qBit NeoRS).
     var transferViewMode: TransferViewMode { didSet { set(transferViewMode.rawValue, .transferViewMode) } }
+    /// Cards combine a season's separately released episodes (qBit NeoRS).
+    var groupEpisodes: Bool { didSet { set(groupEpisodes, .groupEpisodes) } }
 
     // MARK: Torrent names (qBit NeoRS)
 
@@ -159,6 +161,7 @@ final class GUIPreferences {
         torrentContentDragEnabled = read.bool(.torrentContentDragEnabled, false)
         useRegexFilter = read.bool(.useRegexFilter, false)
         transferViewMode = TransferViewMode(rawValue: read.int(.transferViewMode, 0)) ?? .list
+        groupEpisodes = read.bool(.groupEpisodes, true)
         parseTorrentNames = read.bool(.parseTorrentNames, true)
         torrentNamesSemiboldTitles = read.bool(.torrentNamesSemiboldTitles, true)
         sortNamesByTitle = read.bool(.sortNamesByTitle, false)

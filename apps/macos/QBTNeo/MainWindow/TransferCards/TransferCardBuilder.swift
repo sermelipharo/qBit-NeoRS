@@ -23,29 +23,33 @@ struct TransferCardBuilder {
         content.stateColor = item.state.nsColor
         content.statusText = item.statusText
         content.statusTextColor = gui.stateColorScope.colorsText(of: .status) ? item.state.cardTextNSColor : nil
-        content.progress = item.progress
-        content.progressTint = gui.stateColorScope.colorsProgressBar ? item.state.nsColor : nil
-        content.dimsProgress = item.state.dimsProgressBar
+        content.bar = bar(item)
         content.percentText = ValueFormatter.progress(item.progress)
-        if item.progress >= 1 || item.completed >= item.size {
-            content.sizeText = UnitFormatter.size(item.size)
-        } else {
-            content.sizeText = String(localized: "cards.sizeOf", defaultValue: "\(UnitFormatter.size(item.completed)) of \(UnitFormatter.size(item.size))",
-                                      comment: "Card: downloaded of total size")
-        }
+        content.sizeText = Self.sizeText(completed: item.progress >= 1 ? item.size : item.completed, size: item.size)
         if item.dlSpeed > 0 { content.downloadText = "↓ " + UnitFormatter.speed(item.dlSpeed) }
         if item.upSpeed > 0 { content.uploadText = "↑ " + UnitFormatter.speed(item.upSpeed) }
-        if Self.showsETA(item) {
-            content.etaText = String(localized: "cards.eta", defaultValue: "\(DurationFormatter.eta(item.eta)) left",
-                                     comment: "Card: estimated time left")
-        }
+        if Self.showsETA(item) { content.etaText = Self.etaText(item.eta) }
         content.ratioText = String(localized: "cards.ratio", defaultValue: "Ratio \(ValueFormatter.ratio(item.ratio))",
                                    comment: "Card: share ratio of a finished torrent")
         return content
     }
 
+    func bar(_ item: TorrentItem) -> CardProgress {
+        CardProgress(fraction: item.progress, tint: gui.stateColorScope.colorsProgressBar ? item.state.nsColor : nil, isDimmed: item.state.dimsProgressBar)
+    }
+
+    static func sizeText(completed: Int64, size: Int64) -> String {
+        guard completed < size else { return UnitFormatter.size(size) }
+        return String(localized: "cards.sizeOf", defaultValue: "\(UnitFormatter.size(completed)) of \(UnitFormatter.size(size))",
+                      comment: "Card: downloaded of total size")
+    }
+
+    static func etaText(_ eta: Int64) -> String {
+        String(localized: "cards.eta", defaultValue: "\(DurationFormatter.eta(eta)) left", comment: "Card: estimated time left")
+    }
+
     /// An ETA is shown while downloading with a known, finite estimate.
-    private static func showsETA(_ item: TorrentItem) -> Bool {
+    static func showsETA(_ item: TorrentItem) -> Bool {
         !item.isFinished && item.progress < 1 && item.eta >= 0 && item.eta < DurationFormatter.maxETA && item.dlSpeed > 0
     }
 
@@ -55,14 +59,20 @@ struct TransferCardBuilder {
         let parsed = names.parsed(item.name)
         var result = TransferCardLayoutInput(title: parsed?.title ?? item.name, chips: names.showsCardTags ? parsed?.chips ?? [] : [],
                                              hasActivity: item.dlSpeed > 0 || item.upSpeed > 0 || Self.showsETA(item))
-        if !item.category.isEmpty {
-            let appearance = labels.category(item.category)
-            result.labels.append(TableCellContent.Label(name: item.category, symbol: appearance.resolvedSymbol(.category),
-                                                        color: appearance.resolvedNSColor(.category)))
+        result.labels = labels(category: item.category, tags: item.tags)
+        return result
+    }
+
+    func labels(category: String, tags: [String]) -> [TableCellContent.Label] {
+        var result: [TableCellContent.Label] = []
+        if !category.isEmpty {
+            let appearance = labels.category(category)
+            result.append(TableCellContent.Label(name: category, symbol: appearance.resolvedSymbol(.category),
+                                                 color: appearance.resolvedNSColor(.category)))
         }
-        for tag in item.tags {
+        for tag in tags {
             let appearance = labels.tag(tag)
-            result.labels.append(TableCellContent.Label(name: tag, symbol: appearance.resolvedSymbol(.tag), color: appearance.resolvedNSColor(.tag)))
+            result.append(TableCellContent.Label(name: tag, symbol: appearance.resolvedSymbol(.tag), color: appearance.resolvedNSColor(.tag)))
         }
         return result
     }

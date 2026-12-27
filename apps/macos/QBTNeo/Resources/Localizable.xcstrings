@@ -345049,12 +345049,12 @@
         }
       }
     },
-    "qBit NeoRS reimplements the features, preferences and WebAPI of qBittorrent 5.3.1.": {
+    "qBit NeoRS reimplements the features, preferences and WebAPI of qBittorrent 5.3.2.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "qBit NeoRS заново реализует функции, настройки и WebAPI qBittorrent 5.3.1."
+            "value": "qBit NeoRS заново реализует функции, настройки и WebAPI qBittorrent 5.3.2."
           }
         }
       }

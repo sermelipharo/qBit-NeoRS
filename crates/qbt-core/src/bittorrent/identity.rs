@@ -18,7 +18,7 @@ use crate::prefs::{SpoofedClient, TrackerIdentityRule};
 /// What one client sends (checked against each client's source at the
 /// version named).
 struct ClientSpec {
-    /// The first eight bytes of the peer ID, e.g. `-qB5310-`.
+    /// The first eight bytes of the peer ID, e.g. `-qB5320-`.
     prefix: &'static str,
     suffix: Suffix,
     user_agent: &'static str,
@@ -42,7 +42,7 @@ const BASE36: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
 fn spec(client: SpoofedClient) -> ClientSpec {
     match client {
         // libtorrent's fingerprint for QBT_COMPAT_VERSION.
-        SpoofedClient::QBittorrent => ClientSpec { prefix: "-qB5310-", suffix: Suffix::UrlRandom, user_agent: "qBittorrent/5.3.1" },
+        SpoofedClient::QBittorrent => ClientSpec { prefix: "-qB5320-", suffix: Suffix::UrlRandom, user_agent: "qBittorrent/5.3.2" },
         // 2.2.0 (`core.py` `_create_peer_id`: `s` = stable); libtorrent 2.0.11.
         SpoofedClient::Deluge => {
             ClientSpec { prefix: "-DE220s-", suffix: Suffix::UrlRandom, user_agent: "Deluge/2.2.0 libtorrent/2.0.11.0" }
@@ -174,7 +174,7 @@ mod tests {
         ]);
         assert_eq!(o.len(), 2);
         assert_eq!(o[0].hosts, ["tracker.example.org", "c.example"]);
-        assert_eq!(o[0].user_agent, "qBittorrent/5.3.1");
+        assert_eq!(o[0].user_agent, "qBittorrent/5.3.2");
         assert_eq!(o[1].hosts, ["b.example"]);
         let url = |s: &str| url::Url::parse(s).unwrap();
         assert!(o[0].applies_to(&url("https://TRACKER.example.org/announce?passkey=x")));

@@ -117,14 +117,14 @@ final class TransferCardView: CardElementView {
         let radius = TransferCardMetrics.cornerRadius
         let card = cardRect
         if content.isExpanded == false { drawStack(behind: card) }
-        let path = NSBezierPath(roundedRect: card.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
+        let path = NSBezierPath(continuousRect: card.insetBy(dx: 0.5, dy: 0.5), radius: radius)
         NSColor.quaternarySystemFill.setFill()
         path.fill()
         if isSelected {
             let accent = isEmphasized ? NSColor.selectedContentBackgroundColor : NSColor.unemphasizedSelectedContentBackgroundColor
             accent.withAlphaComponent(isEmphasized ? 0.14 : 0.5).setFill()
             path.fill()
-            let ring = NSBezierPath(roundedRect: card.insetBy(dx: 1.5, dy: 1.5), xRadius: radius - 1, yRadius: radius - 1)
+            let ring = NSBezierPath(continuousRect: card.insetBy(dx: 1.5, dy: 1.5), radius: radius - 1)
             ring.lineWidth = isEmphasized ? 3 : 2
             (isEmphasized ? NSColor.selectedContentBackgroundColor : NSColor.tertiaryLabelColor).setStroke()
             ring.stroke()
@@ -134,7 +134,7 @@ final class TransferCardView: CardElementView {
             path.stroke()
         }
         if isMenuTarget {
-            let ring = NSBezierPath(roundedRect: card.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius)
+            let ring = NSBezierPath(continuousRect: card.insetBy(dx: 1, dy: 1), radius: radius)
             ring.lineWidth = 2
             NSColor.keyboardFocusIndicatorColor.setStroke()
             ring.stroke()
@@ -151,10 +151,10 @@ final class TransferCardView: CardElementView {
             behind.origin.y += TransferCardMetrics.stackStep
             NSGraphicsContext.saveGraphicsState()
             let clip = NSBezierPath(rect: bounds)
-            clip.append(NSBezierPath(roundedRect: front, xRadius: radius, yRadius: radius))
+            clip.append(NSBezierPath(continuousRect: front, radius: radius))
             clip.windingRule = .evenOdd
             clip.addClip()
-            let path = NSBezierPath(roundedRect: behind.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
+            let path = NSBezierPath(continuousRect: behind.insetBy(dx: 0.5, dy: 0.5), radius: radius)
             NSColor.quinarySystemFill.setFill()
             path.fill()
             NSColor.separatorColor.setStroke()
@@ -167,7 +167,7 @@ final class TransferCardView: CardElementView {
     private func drawDisclosure() {
         guard let rect = disclosureRect else { return }
         NSColor.quaternarySystemFill.setFill()
-        NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
+        NSBezierPath(continuousRect: rect, radius: 5).fill()
         drawSymbol(content.isExpanded == true ? Symbol.chevronUp : Symbol.chevronDown, color: .secondaryLabelColor, pointSize: 10, weight: .bold,
                    box: 12, center: CGPoint(x: rect.midX, y: rect.midY))
     }

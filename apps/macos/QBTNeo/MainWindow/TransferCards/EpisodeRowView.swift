@@ -54,7 +54,7 @@ final class EpisodeRowView: CardElementView {
 
     private func drawBackground() {
         let radius = TransferCardMetrics.cornerRadius - TransferCardMetrics.trayInset
-        let path = NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius)
+        let path = NSBezierPath(continuousRect: bounds, radius: radius)
         if isSelected {
             let accent = isEmphasized ? NSColor.selectedContentBackgroundColor : NSColor.unemphasizedSelectedContentBackgroundColor
             accent.withAlphaComponent(isEmphasized ? 0.22 : 0.6).setFill()
@@ -64,7 +64,7 @@ final class EpisodeRowView: CardElementView {
             path.fill()
         }
         if isMenuTarget {
-            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius)
+            let ring = NSBezierPath(continuousRect: bounds.insetBy(dx: 1, dy: 1), radius: radius)
             ring.lineWidth = 2
             NSColor.keyboardFocusIndicatorColor.setStroke()
             ring.stroke()

@@ -146,8 +146,7 @@ struct NameChipLayout {
             case nil:
                 colors = NameChipStyle.overflow
             }
-            let path = NSBezierPath(roundedRect: frame.insetBy(dx: 0.5, dy: 0.5), xRadius: NameChipStyle.cornerRadius,
-                                    yRadius: NameChipStyle.cornerRadius)
+            let path = NSBezierPath(continuousRect: frame.insetBy(dx: 0.5, dy: 0.5), radius: NameChipStyle.cornerRadius)
             colors.fill.setFill()
             path.fill()
             if let border = colors.border {

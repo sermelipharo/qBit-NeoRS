@@ -49,22 +49,23 @@ final class EpisodeTrayView: NSView, NSCollectionViewElement {
         path.stroke()
     }
 
-    /// The rounded panel with a pointer at `pointerX` on its top edge (flipped coordinates).
+    /// The rounded panel with a pointer at `pointerX` on its top edge (flipped coordinates), as one outline.
     private static func outline(in rect: CGRect, pointerX: CGFloat) -> NSBezierPath {
-        let radius = TransferCardMetrics.cornerRadius
         let top = rect.minY + pointerHeight
         let half = pointerWidth / 2
-        let corner = { (x: CGFloat, y: CGFloat) in NSPoint(x: x, y: y) }
-        let path = NSBezierPath()
-        path.move(to: corner(rect.minX, rect.maxY - radius))
-        path.appendArc(from: corner(rect.minX, top), to: corner(pointerX - half, top), radius: radius)
-        path.appendArc(from: corner(pointerX - half, top), to: corner(pointerX, rect.minY), radius: 3)
-        path.appendArc(from: corner(pointerX, rect.minY), to: corner(pointerX + half, top), radius: 2)
-        path.appendArc(from: corner(pointerX + half, top), to: corner(rect.maxX, top), radius: 3)
-        path.appendArc(from: corner(rect.maxX, top), to: corner(rect.maxX, rect.maxY), radius: radius)
-        path.appendArc(from: corner(rect.maxX, rect.maxY), to: corner(rect.minX, rect.maxY), radius: radius)
-        path.appendArc(from: corner(rect.minX, rect.maxY), to: corner(rect.minX, top), radius: radius)
-        path.close()
-        return path
+        let body = CGRect(x: rect.minX, y: top, width: rect.width, height: rect.height - pointerHeight)
+        let panel = NSBezierPath(continuousRect: body, radius: TransferCardMetrics.cornerRadius)
+        // Its base reaches into the panel, so that the union has no seam.
+        let base = top + 2
+        let pointer = CGMutablePath()
+        pointer.move(to: CGPoint(x: pointerX - half - 4, y: base))
+        pointer.addLine(to: CGPoint(x: pointerX - half - 4, y: top))
+        pointer.addArc(tangent1End: CGPoint(x: pointerX - half, y: top), tangent2End: CGPoint(x: pointerX, y: rect.minY), radius: 3)
+        pointer.addArc(tangent1End: CGPoint(x: pointerX, y: rect.minY), tangent2End: CGPoint(x: pointerX + half, y: top), radius: 2)
+        pointer.addArc(tangent1End: CGPoint(x: pointerX + half, y: top), tangent2End: CGPoint(x: pointerX + half + 4, y: top), radius: 3)
+        pointer.addLine(to: CGPoint(x: pointerX + half + 4, y: top))
+        pointer.addLine(to: CGPoint(x: pointerX + half + 4, y: base))
+        pointer.closeSubpath()
+        return NSBezierPath(cgPath: panel.cgPath.union(pointer))
     }
 }

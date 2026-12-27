@@ -320,3 +320,73 @@ fn torrent_update_tracker_and_rename_events() {
 
     app.shutdown();
 }
+
+/// The reproduction plugins of qBittorrent #25412 (`start` could not be
+/// called) and #25413 (share limits were read-only), both fixed in 5.3.2.
+const START_REPRO: &str = r#"
+NAME = "Start Repro"
+VERSION = "0.1"
+local done = false
+function onTorrentStopped(torrent)
+    if done then return end
+    done = true
+    local ok, err = pcall(function() torrent:start(qBittorrent.TorrentOperatingMode.Forced) end)
+    qBittorrent.log("start: " .. tostring(ok) .. " " .. tostring(err))
+end
+"#;
+
+const LIMITS_REPRO: &str = r#"
+NAME = "Limits Repro"
+VERSION = "0.1"
+function onTorrentAdded(torrent)
+    local ok, err = pcall(function()
+        local sl = qBittorrent.ShareLimits()
+        sl.ratioLimit = 3.5
+        sl.mode = qBittorrent.ShareLimitsMode.MatchAll
+        torrent.shareLimits = sl
+    end)
+    qBittorrent.log("limits: " .. tostring(ok) .. " " .. tostring(err))
+end
+"#;
+
+#[test]
+fn issue_reproduction_plugins() {
+    let tmp = tempfile::tempdir().unwrap();
+    let profile = tmp.path().join("profile");
+    let downloads = tmp.path().join("downloads");
+    write_prefs(&profile, &downloads);
+    let data = downloads.join("Repro");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("a.bin"), vec![3u8; 70_000]).unwrap();
+    let torrent = make_torrent(&data);
+
+    let app: Arc<App> =
+        App::new(AppConfig { profile_dir: profile.to_string_lossy().into_owned(), front_end: "test".into(), ..Default::default() })
+            .expect("App::new");
+    let rt = app.runtime();
+    wait_until("plugins engine", || app.plugins_status().running);
+    for (id, source) in [("StartRepro", START_REPRO), ("LimitsRepro", LIMITS_REPRO)] {
+        let file = tmp.path().join(format!("{id}.lua"));
+        std::fs::write(&file, source).unwrap();
+        rt.block_on(app.install_plugin(file.to_string_lossy().into_owned())).expect(id);
+        rt.block_on(app.set_plugin_enabled(id.into(), true)).unwrap();
+    }
+
+    let hash = rt
+        .block_on(app.add_torrent(
+            TorrentSource::Bytes { data: torrent },
+            AddTorrentParams { save_path: Some(downloads.to_string_lossy().into()), ..Default::default() },
+        ))
+        .expect("add");
+    wait_log(&app, "limits: true nil");
+    wait_until("share limits", || {
+        app.torrent(hash.clone()).is_ok_and(|t| t.ratio_limit == 3.5 && t.share_limits_mode == ShareLimitsMode::MatchAll)
+    });
+    wait_until("seeding", || app.torrent(hash.clone()).is_ok_and(|t| t.progress == 1.0));
+    assert!(!app.torrent(hash.clone()).unwrap().force_start);
+
+    rt.block_on(app.stop_torrents(vec![hash.clone()])).unwrap();
+    wait_log(&app, "start: true nil");
+    wait_until("forced start", || app.torrent(hash.clone()).is_ok_and(|t| t.force_start));
+    app.shutdown();
+}

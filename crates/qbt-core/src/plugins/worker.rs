@@ -290,7 +290,7 @@ impl Worker {
                 p.failures += 1;
                 p.last_error = reason.clone();
                 let logger = self.cfg.logger.clone();
-                logger.warning(format!("Failed to call the plugin. Plugin: {id}. Reason: {reason}"));
+                logger.warning(format!("Failed to call the plugin. Plugin: {id}. Function: {function}. Reason: {reason}"));
                 if p.budget.exhausted() {
                     p.consecutive_timeouts += 1;
                     if p.consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS && p.enabled {

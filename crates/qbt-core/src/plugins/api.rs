@@ -135,9 +135,17 @@ pub(crate) fn register(lua: &Lua) -> mlua::Result<()> {
         modes.set(k, v)?;
     }
     ns.set("ShareLimitsMode", modes)?;
+    let operating_modes = lua.create_table()?;
+    operating_modes.set("AutoManaged", MODE_AUTO_MANAGED)?;
+    operating_modes.set("Forced", MODE_FORCED)?;
+    ns.set("TorrentOperatingMode", operating_modes)?;
 
     lua.globals().set("qBittorrent", ns)
 }
+
+/// `TorrentOperatingMode` (exposed to Lua since qBittorrent 5.3.2).
+const MODE_AUTO_MANAGED: i64 = 0;
+const MODE_FORCED: i64 = 1;
 
 fn to_int(v: &Value) -> mlua::Result<i64> {
     match v {
@@ -496,7 +504,14 @@ impl UserData for LuaTorrent {
             this.apply(lua, TorrentAction::RemoveTag(tag))
         });
         methods.add_method("clearTags", |lua, this, ()| this.apply(lua, TorrentAction::ClearTags).map(drop));
-        methods.add_method("start", |lua, this, ()| this.apply(lua, TorrentAction::Start).map(drop));
+        methods.add_method("start", |lua, this, mode: Option<i64>| {
+            let action = match mode {
+                None | Some(MODE_AUTO_MANAGED) => TorrentAction::Start,
+                Some(MODE_FORCED) => TorrentAction::ForceStart,
+                Some(_) => return Err(mlua::Error::runtime("start: expected a TorrentOperatingMode")),
+            };
+            this.apply(lua, action).map(drop)
+        });
         methods.add_method("stop", |lua, this, ()| this.apply(lua, TorrentAction::Stop).map(drop));
     }
 }

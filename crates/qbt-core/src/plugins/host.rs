@@ -44,6 +44,8 @@ pub enum TorrentAction {
     ClearTags,
     SetShareLimits(ShareLimitsValue),
     Start,
+    /// Start and bypass the queue (`TorrentOperatingMode.Forced`).
+    ForceStart,
     Stop,
 }
 
@@ -128,6 +130,12 @@ impl PluginHost for SessionHost {
             TorrentAction::Start => {
                 self.ctx.rt.spawn(async move {
                     let _ = s.start(&ids).await;
+                });
+                true
+            }
+            TorrentAction::ForceStart => {
+                self.ctx.rt.spawn(async move {
+                    let _ = s.set_force_start(&ids, true).await;
                 });
                 true
             }

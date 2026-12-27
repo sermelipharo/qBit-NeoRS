@@ -367,6 +367,9 @@ function onTorrentAdded(t)
     l.ratioLimit = 2.5
     l.action = qBittorrent.ShareLimitAction.Remove
     t.shareLimits = l
+    t:start()
+    t:start(qBittorrent.TorrentOperatingMode.Forced)
+    qBittorrent.log("bad mode " .. tostring(pcall(function() t:start(7) end)))
     t:stop()
     qBittorrent.sendMail("subj", "body")
 end
@@ -398,9 +401,12 @@ function onTorrentContentFolderRenamed(t, new, old, files) qBittorrent.log("fold
             TorrentAction::AddTag("new".into()),
             TorrentAction::RemoveTag("a".into()),
             TorrentAction::SetShareLimits(ShareLimitsValue { ratio_limit: 2.5, action: ShareLimitAction::Remove, ..Default::default() }),
+            TorrentAction::Start,
+            TorrentAction::ForceStart,
             TorrentAction::Stop,
         ]
     );
+    e.wait_log("bad mode false");
     assert_eq!(e.host.mails.lock()[0], ("subj".to_string(), "body".to_string()));
 
     e.torrent_event(PluginHandler::TorrentCategoryChanged, vec![PluginArg::Str("Old".into())]);
@@ -445,7 +451,7 @@ function onTorrentStarted(t) error("broken") end
     e.install("Faulty.lua", src).unwrap();
     e.enable("Faulty");
     e.torrent_event(PluginHandler::TorrentStarted, vec![]);
-    e.wait_log("Failed to call the plugin. Plugin: Faulty. Reason: Faulty.lua:7: broken");
+    e.wait_log("Failed to call the plugin. Plugin: Faulty. Function: onTorrentStarted. Reason: Faulty.lua:7: broken");
     e.torrent_event(PluginHandler::TorrentFinished, vec![]);
     let logs = e.wait_log("wrote too many log lines");
     assert_eq!(logs.iter().filter(|l| l.starts_with("line ")).count(), api::MAX_LOG_LINES as usize);

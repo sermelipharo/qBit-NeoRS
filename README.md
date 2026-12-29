@@ -55,6 +55,21 @@ the screenshots in the table come from it; only the window title differs.
 Pick qBittorrent Neo if you want qBittorrent's engine exactly; pick qBit NeoRS
 for a smaller, all-Rust app. qBit NeoRS is younger and less tested.
 
+## Install
+
+Requirements: macOS 27 or later on a Mac with Apple silicon.
+
+```sh
+brew install --cask sermelipharo/tap/qbit-neors
+```
+
+Or download the zip from the
+[Releases](https://github.com/sermelipharo/qBit-NeoRS/releases) page and drag the
+app to your Applications folder. The app is not notarized by Apple, so macOS blocks
+the first launch of a downloaded copy: allow it in System Settings → Privacy &
+Security → Open Anyway. The Homebrew cask removes the quarantine flag instead, so
+the app opens right away, without the Gatekeeper check.
+
 ## Layout
 
 | Path | What |

@@ -360,6 +360,8 @@ pub struct EngineStatus {
     /// Have-bytes per engine file index (empty while initializing).
     pub file_progress: Vec<u64>,
     pub finished: bool,
+    /// Completed files are still getting their final names.
+    pub files_settling: bool,
     pub dl_rate: i64,
     pub ul_rate: i64,
     /// Counters of the current live period (reset when paused).
@@ -781,6 +783,7 @@ impl Engine {
             phase,
             file_progress: st.file_progress,
             finished: st.finished,
+            files_settling: st.files_settling,
             dl_rate: 0,
             ul_rate: 0,
             fetched: 0,

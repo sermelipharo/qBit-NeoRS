@@ -159,7 +159,7 @@ async fn wait_for(what: &str, mut cond: impl FnMut() -> anyhow::Result<bool>) {
 async fn wait_finished(h: &ManagedTorrentHandle) {
     wait_for("torrent to finish", || {
         h.with_state(|s| match s {
-            ManagedTorrentState::Live(l) => Ok(l.is_finished()),
+            ManagedTorrentState::Live(l) => Ok(l.is_finished() && !l.files_settling()),
             ManagedTorrentState::Error(e) => anyhow::bail!("torrent errored: {e:#}"),
             _ => Ok(false),
         })

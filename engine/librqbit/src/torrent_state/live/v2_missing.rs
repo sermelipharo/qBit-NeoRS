@@ -119,6 +119,7 @@ impl TorrentStateLive {
             }
         }
         let mut newly_had = Vec::with_capacity(verified.len());
+        let settling = self.begin_settling();
         {
             let mut g = self.lock_write("v2_unblock");
             if let Some(b) = g.v2_blocked.as_mut() {
@@ -148,6 +149,7 @@ impl TorrentStateLive {
             }
             self.transmit_haves(p);
         }
+        drop(settling);
         self.new_pieces_notify.notify_waiters();
     }
 }

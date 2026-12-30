@@ -738,8 +738,8 @@ impl Session {
             } else {
                 e.rt.slow_since = None;
             }
-            // Finished transition (`handleTorrentFinished`).
-            if e.rt.finished && !e.seed_status && !e.stopped && e.rt.error.is_none() {
+            // Finished transition (`handleTorrentFinished`), once the files have their final names.
+            if e.rt.finished && !status.files_settling && !e.seed_status && !e.stopped && e.rt.error.is_none() {
                 if recheck_on_complete && e.rt.unchecked && !e.rt.recheck_on_complete_pending {
                     e.rt.recheck_on_complete_pending = true;
                     e.rt.unchecked = false;

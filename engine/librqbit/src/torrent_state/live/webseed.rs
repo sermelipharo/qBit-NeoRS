@@ -348,6 +348,7 @@ impl TorrentStateLive {
         };
 
         if self.file_ops().check_piece(piece)? {
+            let settling = self.begin_settling();
             self.lock_write("webseed_piece_ok")
                 .get_pieces_mut()?
                 .mark_piece_hash_ok(piece, &self.metadata.file_infos);
@@ -365,6 +366,7 @@ impl TorrentStateLive {
                 .total_piece_download_ms
                 .fetch_add(download_time.as_millis() as u64, Ordering::Relaxed);
             self.on_piece_completed(piece)?;
+            drop(settling);
             self.transmit_haves(piece);
             Ok(WriteResult::Verified)
         } else {

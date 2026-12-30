@@ -60,7 +60,7 @@ use std::{
     num::NonZeroU32,
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -226,6 +226,16 @@ struct PeerPermits {
     _session: Option<ConnPermit>,
 }
 
+/// Held from before a verified piece is marked as had until its completed files
+/// got their final names. In between the torrent can already count as finished.
+struct SettlingGuard<'a>(&'a AtomicUsize);
+
+impl Drop for SettlingGuard<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Release);
+    }
+}
+
 pub struct TorrentStateLive {
     peers: PeerStates,
     pub(crate) shared: Arc<ManagedTorrentShared>,
@@ -249,6 +259,8 @@ pub struct TorrentStateLive {
 
     finished_notify: Notify,
     new_pieces_notify: Notify,
+    /// Verified pieces whose files aren't settled yet, see [`SettlingGuard`].
+    settling: AtomicUsize,
 
     down_speed_estimator: SpeedEstimator,
     /// The speed sampler task of this torrent sleeps (no timer) while the
@@ -351,6 +363,7 @@ impl TorrentStateLive {
             new_pieces_notify: Notify::new(),
             peer_queue_tx,
             finished_notify: Notify::new(),
+            settling: AtomicUsize::new(0),
             down_speed_estimator,
             up_speed_estimator,
             cancellation_token,
@@ -1363,6 +1376,17 @@ impl TorrentStateLive {
             warn!(id=self.shared.id, info_hash=?self.shared.info_hash, "there's nowhere to send fatal error, receiver is dead");
         }
         Err(res)
+    }
+
+    fn begin_settling(&self) -> SettlingGuard<'_> {
+        self.settling.fetch_add(1, Ordering::Relaxed);
+        SettlingGuard(&self.settling)
+    }
+
+    /// Whether completed files may still carry their incomplete names. Read it
+    /// after the piece state: the lock orders it with `begin_settling`.
+    pub(crate) fn files_settling(&self) -> bool {
+        self.settling.load(Ordering::Acquire) > 0
     }
 
     // If we have all selected pieces but not necessarily all pieces.
@@ -3022,6 +3046,7 @@ impl PeerHandler {
                 .with_context(|| format!("error checking piece={index}"))?
             {
                 true => {
+                    let settling = state.begin_settling();
                     {
                         let mut g = state.lock_write("mark_piece_downloaded");
                         g.get_pieces_mut()?
@@ -3059,6 +3084,7 @@ impl PeerHandler {
                     trace!(piece = index, "successfully downloaded and verified");
 
                     state.on_piece_completed(chunk_info.piece_index)?;
+                    drop(settling);
 
                     state.transmit_haves(chunk_info.piece_index);
                 }

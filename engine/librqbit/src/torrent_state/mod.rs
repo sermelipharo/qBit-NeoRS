@@ -759,6 +759,7 @@ impl ManagedTorrent {
             progress_bytes: 0,
             uploaded_bytes: 0,
             finished: false,
+            files_settling: false,
             live: None,
         };
 
@@ -791,6 +792,8 @@ impl ManagedTorrent {
                         .ok()
                         .map(|c| c.per_file_have_bytes().to_owned())
                         .unwrap_or_default();
+                    // After the piece state, see `files_settling`.
+                    resp.files_settling = l.files_settling();
                     resp.live = Some(live_stats);
                 }
                 ManagedTorrentState::Error(e) => {

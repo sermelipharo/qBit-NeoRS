@@ -81,6 +81,9 @@ pub struct TorrentStats {
     pub uploaded_bytes: u64,
     pub total_bytes: u64,
     pub finished: bool,
+    /// Completed files are still getting their final names.
+    #[serde(skip)]
+    pub files_settling: bool,
     pub live: Option<LiveStats>,
 }
 
@@ -154,6 +157,7 @@ mod tests {
             uploaded_bytes: 0,
             total_bytes: 100,
             finished: false,
+            files_settling: false,
             live: None,
         }
     }
